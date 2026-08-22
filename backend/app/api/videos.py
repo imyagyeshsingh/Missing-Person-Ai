@@ -713,7 +713,7 @@ async def analyze_case_video(
                 analysis_result_directory
             ),
 
-            frame_skip=5,
+            frame_skip=2,
 
             reference_profile_path=(
                 reference_profile_path
