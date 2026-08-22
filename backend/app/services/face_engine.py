@@ -42,10 +42,11 @@ class FaceEngine:
     Face Recognition & Detection Engine using InsightFace's buffalo_l model pack.
     Combines SCRFD (det_10g.onnx) for face detection and ArcFace (w600k_r50.onnx)
     for high-accuracy face feature extraction and matching.
+    Includes smart padding fallbacks for tight headshot crops and distant CCTV faces.
     """
 
     def __init__(self):
-        self.min_face_size = 45
+        self.min_face_size = 30
 
         # Check if buffalo_l exists in backend/models/buffalo_l or download if needed
         buffalo_local = MODELS_DIR / "buffalo_l"
@@ -69,7 +70,55 @@ class FaceEngine:
                 providers=["CPUExecutionProvider"],
             )
 
-        self.app.prepare(ctx_id=0, det_size=(640, 640))
+        # det_thresh=0.35 increases detection recall for dim/angled/small faces
+        self.app.prepare(ctx_id=0, det_thresh=0.35, det_size=(640, 640))
+
+    def _safe_get(self, image):
+        """
+        Run face detection on image with automatic padding fallback.
+        SCRFD requires background context to detect faces; tight face crops
+        with no background context fail detection unless padded with border.
+        """
+        if image is None or image.size == 0:
+            return []
+
+        raw_faces = self.app.get(image)
+        if raw_faces:
+            return raw_faces
+
+        # Fallback: add 50% border padding for tight crops
+        height, width = image.shape[:2]
+        pad_h = max(40, height // 2)
+        pad_w = max(40, width // 2)
+
+        padded = cv2.copyMakeBorder(
+            image,
+            pad_h,
+            pad_h,
+            pad_w,
+            pad_w,
+            cv2.BORDER_CONSTANT,
+            value=[0, 0, 0],
+        )
+
+        raw_padded = self.app.get(padded)
+        if raw_padded:
+            # Re-adjust bounding box coordinates back to unpadded image space
+            for face_obj in raw_padded:
+                face_obj.bbox[0] = max(0, face_obj.bbox[0] - pad_w)
+                face_obj.bbox[1] = max(0, face_obj.bbox[1] - pad_h)
+                face_obj.bbox[2] = min(width, face_obj.bbox[2] - pad_w)
+                face_obj.bbox[3] = min(height, face_obj.bbox[3] - pad_h)
+
+                if (
+                    hasattr(face_obj, "kps")
+                    and face_obj.kps is not None
+                ):
+                    face_obj.kps[:, 0] -= pad_w
+                    face_obj.kps[:, 1] -= pad_h
+            return raw_padded
+
+        return []
 
     def detect_faces(
         self,
@@ -79,7 +128,7 @@ class FaceEngine:
         if image is None or image.size == 0:
             return []
 
-        raw_faces = self.app.get(image)
+        raw_faces = self._safe_get(image)
         if not raw_faces:
             return []
 
@@ -102,7 +151,7 @@ class FaceEngine:
         image,
         face=None,
     ):
-        if image is None:
+        if image is None or image.size == 0:
             return None
 
         # 1. Direct retrieval if DetectedFace contains InsightFace object
@@ -115,24 +164,31 @@ class FaceEngine:
             if emb is not None:
                 return emb.flatten().astype(np.float32)
 
-        # 2. Extract bounding box crop if face array is given
+        # 2. Extract bounding box crop with padding if face array is given
         if face is not None and len(face) >= 4:
             x, y, w, h = map(int, face[:4])
             height, width = image.shape[:2]
-            x1, y1 = max(0, x), max(0, y)
-            x2, y2 = min(width, x + w), min(height, y + h)
+
+            # Add 25% padding around the bounding box for detection context
+            pad_x = int(w * 0.25)
+            pad_y = int(h * 0.25)
+
+            x1 = max(0, x - pad_x)
+            y1 = max(0, y - pad_y)
+            x2 = min(width, x + w + pad_x)
+            y2 = min(height, y + h + pad_y)
 
             if x2 > x1 and y2 > y1:
                 crop = image[y1:y2, x1:x2]
                 if crop.size > 0:
-                    detected = self.app.get(crop)
+                    detected = self._safe_get(crop)
                     if detected and detected[0].embedding is not None:
                         return detected[0].embedding.flatten().astype(
                             np.float32
                         )
 
         # 3. Otherwise detect directly on image and return largest face embedding
-        detected = self.app.get(image)
+        detected = self._safe_get(image)
         if detected:
             largest = max(
                 detected,
