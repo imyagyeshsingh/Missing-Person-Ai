@@ -357,6 +357,7 @@ def load_reference_profile(
 ):
     """
     Load a previously saved case reference profile.
+    Automatically migrates legacy profiles (e.g. 128-dim SFace) to 512-dim ArcFace profiles.
     """
 
     profile_path = Path(
@@ -380,6 +381,19 @@ def load_reference_profile(
     embeddings_array = data[
         "embeddings"
     ]
+
+    # Auto-rebuild if loaded profile has legacy 128-dim embeddings instead of 512-dim
+    if len(embeddings_array) > 0 and embeddings_array.shape[1] != 512:
+        print(
+            f"Migrating legacy reference profile ({embeddings_array.shape[1]}-dim) to 512-dim ArcFace at {profile_path}..."
+        )
+        try:
+            ref_dir = profile_path.parent
+            new_profile = build_reference_profile(ref_dir)
+            save_reference_profile(new_profile, profile_path)
+            return new_profile
+        except Exception as exc:
+            print(f"Warning: Auto-migration of profile failed: {exc}")
 
     embeddings = [
         row.astype(
