@@ -48,9 +48,11 @@ function App() {
 
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [currentPage, setCurrentPage] =
     useState("landing");
+
 
 
   const [activeCaseId, setActiveCaseId] =
@@ -67,18 +69,17 @@ function App() {
       return;
     }
 
+    // Landing page is accessible to everyone
+    if (currentPage === "landing") return;
+
     if (!isLoaded) return;
 
-    if (isSignedIn) {
-      if (["signin", "signup", "forgot-password", "sso-callback"].includes(currentPage)) {
-        setCurrentPage("dashboard");
-      }
-    } else {
-      if (!["signin", "signup", "forgot-password", "sso-callback"].includes(currentPage)) {
-        setCurrentPage("signin");
-      }
+    // If signed in with Clerk, redirect from auth pages to dashboard
+    if (isSignedIn && ["signin", "signup", "forgot-password", "sso-callback"].includes(currentPage)) {
+      setCurrentPage("dashboard");
     }
   }, [isLoaded, isSignedIn, currentPage]);
+
 
 
   // ======================================================
@@ -1029,11 +1030,6 @@ function App() {
               Sign In
             </button>
           )}
-
-          <div className="avatar">
-            AI
-          </div>
-
         </div>
 
       </header>
@@ -1041,6 +1037,143 @@ function App() {
     );
 
   }
+
+
+
+  // ======================================================
+  // MOBILE / TABLET BURGER DRAWER MENU
+  // ======================================================
+
+  function renderMobileMenu() {
+
+    if (!mobileMenuOpen) return null;
+
+    return (
+
+      <div className="mobile-menu-overlay" onClick={() => setMobileMenuOpen(false)}>
+
+        <div className="mobile-menu-drawer" onClick={(e) => e.stopPropagation()}>
+
+          <div className="mobile-menu-header">
+
+            <div className="brand" style={{ height: "auto", borderBottom: "none", padding: 0 }}>
+              <div className="brand-icon">AI</div>
+              <div>
+                <div className="brand-title">Missing Person</div>
+                <div className="brand-subtitle">AI Detection System</div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              className="mobile-menu-close-btn"
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              ✕
+            </button>
+
+          </div>
+
+
+          <nav className="mobile-menu-nav">
+
+            <div className="nav-section">
+              SYSTEM
+            </div>
+
+            <button
+              type="button"
+              className={`nav-item ${currentPage === "landing" ? "active" : ""}`}
+              onClick={() => {
+                setCurrentPage("landing");
+                setMobileMenuOpen(false);
+              }}
+            >
+              Overview / Home
+            </button>
+
+            <button
+              type="button"
+              className={`nav-item ${currentPage === "dashboard" ? "active" : ""}`}
+              onClick={() => {
+                handleOpenDashboard();
+                setMobileMenuOpen(false);
+              }}
+            >
+              Dashboard
+            </button>
+
+            <button
+              type="button"
+              className={`nav-item ${currentPage === "cases" || currentPage === "case-details" ? "active" : ""}`}
+              onClick={() => {
+                handleOpenCases();
+                setMobileMenuOpen(false);
+              }}
+            >
+              Cases
+            </button>
+
+          </nav>
+
+        </div>
+
+      </div>
+
+    );
+
+  }
+
+
+  // ======================================================
+  // BOTTOM NAVIGATION (MOBILE & TABLET)
+  // ======================================================
+
+  function renderBottomNav() {
+
+    return (
+
+      <nav className="bottom-nav" aria-label="Mobile Navigation">
+
+        <button
+          type="button"
+          className={`bottom-nav-item ${currentPage === "landing" ? "active" : ""}`}
+          onClick={() => {
+            setCurrentPage("landing");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
+        >
+          <span className="bottom-nav-label">Home</span>
+        </button>
+
+        <button
+          type="button"
+          className={`bottom-nav-item ${currentPage === "cases" ? "active" : ""}`}
+          onClick={() => {
+            handleOpenCases();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
+        >
+          <span className="bottom-nav-label">Cases</span>
+        </button>
+
+        <button
+          type="button"
+          className={`bottom-nav-item ${currentPage === "dashboard" ? "active" : ""}`}
+          onClick={() => {
+            handleOpenDashboard();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
+        >
+          <span className="bottom-nav-label">Dashboard</span>
+        </button>
+
+      </nav>
+
+    );
+
+  }
+
 
 
   // ======================================================
