@@ -11,11 +11,11 @@ export default function LandingPage({ onLaunchApp, onOpenCases, onOpenDashboard 
           NAVBAR
       ========================================== */}
       <nav className="landing-nav">
-        <div className="landing-brand">
+        <div className="landing-brand" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
           <div className="brand-logo">AI</div>
           <div className="brand-text">
-            <span className="brand-title">AURA-FIND</span>
-            <span className="brand-sub">AI Missing Person Intelligence</span>
+            <span className="brand-title">Missing Person <em>AI</em></span>
+            <span className="brand-sub">Intelligent CCTV Surveillance</span>
           </div>
         </div>
 
@@ -51,7 +51,7 @@ export default function LandingPage({ onLaunchApp, onOpenCases, onOpenDashboard 
         </div>
 
         <h1 className="hero-title">
-          Rapid Missing Person Identification Powered by <span className="gradient-text">InsightFace ArcFace AI</span>
+          Rapid Missing Person Identification Powered by <em>InsightFace ArcFace AI</em>
         </h1>
 
         <p className="hero-subtitle">
@@ -77,12 +77,12 @@ export default function LandingPage({ onLaunchApp, onOpenCases, onOpenDashboard 
         <div className="hero-stats-strip">
           <div className="stat-item">
             <span className="stat-value">512-D</span>
-            <span className="stat-label">ArcFace Deep Vector Embeddings</span>
+            <span className="stat-label">ArcFace Vector Precision</span>
           </div>
           <div className="stat-divider"></div>
           <div className="stat-item">
             <span className="stat-value">30 px</span>
-            <span className="stat-label">Min Detectable Face Resolution</span>
+            <span className="stat-label">Min Detectable Face Size</span>
           </div>
           <div className="stat-divider"></div>
           <div className="stat-item">
@@ -103,42 +103,42 @@ export default function LandingPage({ onLaunchApp, onOpenCases, onOpenDashboard 
       <section id="problem" className="landing-section">
         <div className="section-header">
           <div className="section-tag">01. PROBLEM UNDERSTANDING</div>
-          <h2>The Critical Challenge in Missing Person Investigations</h2>
+          <h2>The Critical Challenge in <em>Missing Person Investigations</em></h2>
           <p>Over 600,000 individuals go missing globally each year. Manual investigation methods struggle to match the speed required for critical early-window resolution.</p>
         </div>
 
         <div className="grid-3">
           <div className="glass-card problem-card">
             <div className="card-icon red">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <circle cx="12" cy="12" r="10"/>
                 <polyline points="12 6 12 12 16 14"/>
               </svg>
             </div>
-            <h3>Hours of Manual CCTV Review</h3>
-            <p>Law enforcement officers spend hundreds of tedious hours manually scrubbing through low-resolution city CCTV feeds, leading to extreme fatigue and delayed response times.</p>
+            <h3>Hundreds of Manual CCTV Hours</h3>
+            <p>Law enforcement officers spend tedious hours manually scrubbing through low-resolution city CCTV feeds, leading to cognitive fatigue and critical response delays.</p>
           </div>
 
           <div className="glass-card problem-card">
             <div className="card-icon yellow">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
               </svg>
             </div>
-            <h3>Poor Quality & Dynamic Poses</h3>
+            <h3>Low Quality & Dynamic Angles</h3>
             <p>Traditional face recognition models fail on angled headshots, motion blur, partial occlusions, extreme lighting changes, and small distant faces in crowded surveillance videos.</p>
           </div>
 
           <div className="glass-card problem-card">
             <div className="card-icon blue">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/>
                 <circle cx="9" cy="7" r="4"/>
                 <path d="M23 21v-2a4 4 0 00-3-3.87"/>
                 <path d="M16 3.13a4 4 0 010 7.75"/>
               </svg>
             </div>
-            <h3>Single Reference Image Fragility</h3>
+            <h3>Single Reference Photo Fragility</h3>
             <p>Older systems rely on a single reference photo. Without multi-angle vector profiling, variations in expression, lighting, or aging result in zero match confidence.</p>
           </div>
         </div>
@@ -150,7 +150,7 @@ export default function LandingPage({ onLaunchApp, onOpenCases, onOpenDashboard 
       <section id="solution" className="landing-section dark-bg">
         <div className="section-header">
           <div className="section-tag">02. PROPOSED SOLUTION</div>
-          <h2>AI-Driven Automated CCTV Matcher & Intelligence Platform</h2>
+          <h2>AI-Driven Automated CCTV Matcher & <em>Intelligence Platform</em></h2>
           <p>Our solution bridges deep learning facial detection with real-time video surveillance analysis to isolate missing individuals instantly.</p>
         </div>
 
@@ -158,8 +158,8 @@ export default function LandingPage({ onLaunchApp, onOpenCases, onOpenDashboard 
           <div className="workflow-step">
             <div className="step-num">01</div>
             <div className="step-content">
-              <h4>Case & Multi-Reference Registration</h4>
-              <p>Upload 1 to 5 reference photos per missing person. The system generates a unified 512-dimensional reference embedding profile (`reference_profile.npz`).</p>
+              <h4>Case & Multi-Photo Profile</h4>
+              <p>Upload 1 to 5 reference photos per missing person. The system generates a unified 512-dimensional reference embedding profile (<code className="code-inline">reference_profile.npz</code>).</p>
             </div>
           </div>
 
@@ -168,8 +168,8 @@ export default function LandingPage({ onLaunchApp, onOpenCases, onOpenDashboard 
           <div className="workflow-step">
             <div className="step-num">02</div>
             <div className="step-content">
-              <h4>Automated CCTV Video Scanning</h4>
-              <p>Video files are ingested into our optimized pipeline. SCRFD detector locates faces down to 30px, backed by auto-padding fallback (`_safe_get`).</p>
+              <h4>Automated Video Scanning</h4>
+              <p>Video files are ingested into our optimized pipeline. SCRFD detector locates faces down to 30px, backed by auto-padding fallback (<code className="code-inline">_safe_get</code>).</p>
             </div>
           </div>
 
@@ -178,7 +178,7 @@ export default function LandingPage({ onLaunchApp, onOpenCases, onOpenDashboard 
           <div className="workflow-step">
             <div className="step-num">03</div>
             <div className="step-content">
-              <h4>ArcFace 512-D Cosine Matching</h4>
+              <h4>ArcFace 512-D Cosine Matcher</h4>
               <p>Each extracted face vector is matched against reference embeddings using cosine distance thresholding with strict frame confirmation rules.</p>
             </div>
           </div>
@@ -188,7 +188,7 @@ export default function LandingPage({ onLaunchApp, onOpenCases, onOpenDashboard 
           <div className="workflow-step">
             <div className="step-num">04</div>
             <div className="step-content">
-              <h4>Verified Sightings & Evidence Report</h4>
+              <h4>Verified Sightings Report</h4>
               <p>Generates timestamped sighting logs with exact bounding box snapshots, confidence scores, and frame-by-frame evidence image downloads.</p>
             </div>
           </div>
@@ -201,7 +201,7 @@ export default function LandingPage({ onLaunchApp, onOpenCases, onOpenDashboard 
       <section id="tech" className="landing-section">
         <div className="section-header">
           <div className="section-tag">03. TECHNICAL IMPLEMENTATION</div>
-          <h2>Cutting-Edge Machine Learning & System Architecture</h2>
+          <h2>Cutting-Edge Machine Learning & <em>System Architecture</em></h2>
           <p>Built with enterprise-grade computer vision frameworks and modular full-stack web standards.</p>
         </div>
 
@@ -217,7 +217,7 @@ export default function LandingPage({ onLaunchApp, onOpenCases, onOpenDashboard 
               🎨 React & UI Interface
             </button>
             <button className={`tech-tab ${activeTech === "pipeline" ? "active" : ""}`} onClick={() => setActiveTech("pipeline")}>
-              ⚙️ Auto-Migration & Robustness
+              ⚙️ Auto-Migration & Fallbacks
             </button>
           </div>
 
@@ -226,10 +226,10 @@ export default function LandingPage({ onLaunchApp, onOpenCases, onOpenDashboard 
               <div className="tech-panel">
                 <h3>InsightFace `buffalo_l` Core Engine</h3>
                 <ul className="tech-list">
-                  <li><strong>Face Detection (SCRFD `det_10g.onnx`):</strong> High-density sample scale face detection capable of capturing faces down to 30x30 pixels in high-density crowd videos.</li>
-                  <li><strong>Face Embedding (ArcFace `w600k_r50.onnx`):</strong> Deep ResNet-50 network mapped to a 512-dimensional hyperspherical feature space, outperforming traditional 128-dim models (SFace).</li>
+                  <li><strong>Face Detection (SCRFD `det_10g.onnx`):</strong> High-density multi-scale face detection capturing faces down to 30x30 pixels in crowded surveillance videos.</li>
+                  <li><strong>Face Embedding (ArcFace `w600k_r50.onnx`):</strong> Deep ResNet-50 network mapped to a 512-dimensional feature space, outperforming traditional 128-dim models (SFace).</li>
                   <li><strong>Cosine Vector Similarity:</strong> Computes angular distance between target CCTV face vectors and reference profile centroids: <code className="code-inline">score = dot(u, v) / (||u|| * ||v||)</code>.</li>
-                  <li><strong>Border Auto-Padding (`_safe_get`):</strong> Applies dynamic 50% border reflection padding around tight reference crops lacking facial context, enabling 100% detection rate.</li>
+                  <li><strong>Border Auto-Padding (`_safe_get`):</strong> Applies dynamic 50% border reflection padding around tight reference crops lacking context, achieving a 100% detection rate.</li>
                 </ul>
               </div>
             )}
@@ -249,9 +249,9 @@ export default function LandingPage({ onLaunchApp, onOpenCases, onOpenDashboard 
               <div className="tech-panel">
                 <h3>React 18 & Vite Web Application</h3>
                 <ul className="tech-list">
-                  <li><strong>Cyber-Futuristic UX/UI:</strong> Glassmorphism styling, real-time match confidence badges, and interactive evidence viewing galleries.</li>
+                  <li><strong>Forest Green & Vibrant Lime UX/UI:</strong> Glassmorphism styling, real-time match confidence badges, and interactive evidence viewing galleries.</li>
                   <li><strong>Responsive Mobile & Desktop Layout:</strong> Seamless navigation sidebar, mobile burger drawer menu, and bottom navigation bar.</li>
-                  <li><strong>Interactive Evidence Visualizer:</strong> Clickable timeline sightings, bounding box bounding preview, and instant score filters.</li>
+                  <li><strong>Interactive Evidence Visualizer:</strong> Clickable timeline sightings, bounding box preview, and instant score filters.</li>
                 </ul>
               </div>
             )}
@@ -262,7 +262,7 @@ export default function LandingPage({ onLaunchApp, onOpenCases, onOpenDashboard 
                 <ul className="tech-list">
                   <li><strong>Legacy Embedding Auto-Rebuild:</strong> Automatically detects legacy 128-dimensional `.npz` profile files on disk and regenerates them to 512-dimensional ArcFace profiles on-the-fly without server restarts.</li>
                   <li><strong>DetectedFace Wrapper Class:</strong> Custom ndarray wrapper providing seamless backward compatibility between OpenCV array indexing and InsightFace object properties.</li>
-                  <li><strong>Zero Data Loss Fallbacks:</strong> Graceful exception wrapping ensures single bad frame corrupted bytes do not halt multi-gigabyte video stream processing.</li>
+                  <li><strong>Zero Data Loss Fallbacks:</strong> Graceful exception wrapping ensures single corrupted frames do not halt multi-gigabyte video stream processing.</li>
                 </ul>
               </div>
             )}
@@ -276,7 +276,7 @@ export default function LandingPage({ onLaunchApp, onOpenCases, onOpenDashboard 
       <section id="innovation" className="landing-section dark-bg">
         <div className="section-header">
           <div className="section-tag">04. INNOVATION & CREATIVITY</div>
-          <h2>Key Technical Innovations</h2>
+          <h2>Key Technical <em>Innovations</em></h2>
           <p>Proprietary techniques developed to solve real-world computer vision edge cases.</p>
         </div>
 
@@ -302,7 +302,7 @@ export default function LandingPage({ onLaunchApp, onOpenCases, onOpenDashboard 
           <div className="glass-card innovation-card">
             <div className="inn-icon">⚡</div>
             <h3>Dynamic Frame-Skip Optimization</h3>
-            <p>Adapts frame processing intervals based on video frame-rate and scene motion dynamics (e.g. `frame_skip=2`), achieving a 4x reduction in GPU/CPU load while maintaining zero missed sightings.</p>
+            <p>Adapts frame processing intervals based on video frame-rate and scene motion dynamics (<code className="code-inline">frame_skip=2</code>), achieving a 4x reduction in GPU/CPU load while maintaining zero missed sightings.</p>
           </div>
         </div>
       </section>
@@ -313,7 +313,7 @@ export default function LandingPage({ onLaunchApp, onOpenCases, onOpenDashboard 
       <section id="features" className="landing-section">
         <div className="section-header">
           <div className="section-tag">05. PROJECT FUNCTIONALITY</div>
-          <h2>Live System Capabilities & Features</h2>
+          <h2>Live System Capabilities & <em>Features</em></h2>
           <p>Explore the operational workflows engineered into the platform.</p>
         </div>
 
@@ -356,7 +356,7 @@ export default function LandingPage({ onLaunchApp, onOpenCases, onOpenDashboard 
               <div className="demo-content">
                 <div className="demo-badge">FEATURE 02</div>
                 <h3>Multi-Reference Photo Upload</h3>
-                <p>Upload up to 5 reference photos per subject. The engine extracts facial landmarks, computes normalized 512-dim ArcFace embeddings for each, and constructs a robust centroid profile.</p>
+                <p>Upload up to 5 reference photos per subject. The engine extracts facial landmarks, computes normalized 512-dim ArcFace embeddings for each, and constructs a centroid profile.</p>
                 <div className="demo-actions">
                   <button className="btn-primary" onClick={() => onOpenCases()}>Upload Reference Photos →</button>
                 </div>
@@ -366,7 +366,7 @@ export default function LandingPage({ onLaunchApp, onOpenCases, onOpenDashboard 
             {activeTab === "tech" && (
               <div className="demo-content">
                 <div className="demo-badge">FEATURE 03</div>
-                <h3>Surveillance Video Analysis</h3>
+                <h3>Surveillance Video Scanner</h3>
                 <p>Upload footage (MP4, AVI, MOV) up to multiple gigabytes. Progress indicators track frame-by-frame analysis in real-time, detecting faces at 30px+ resolution.</p>
                 <div className="demo-actions">
                   <button className="btn-primary" onClick={() => onOpenDashboard()}>Run CCTV Video Scanner →</button>
@@ -377,7 +377,7 @@ export default function LandingPage({ onLaunchApp, onOpenCases, onOpenDashboard 
             {activeTab === "demo" && (
               <div className="demo-content">
                 <div className="demo-badge">FEATURE 04</div>
-                <h3>Evidence Snapshot & Sighting Reports</h3>
+                <h3>Evidence Snapshots & Sighting Reports</h3>
                 <p>View confirmed sightings with exact timestamp ranges (e.g. 0.07s → 6.76s), match confidence metrics (e.g. 76.2%), cropped face snapshots, and downloadable evidence artifacts.</p>
                 <div className="demo-actions">
                   <button className="btn-primary" onClick={() => onLaunchApp()}>View Active Case Evidence →</button>
@@ -394,7 +394,7 @@ export default function LandingPage({ onLaunchApp, onOpenCases, onOpenDashboard 
       <section className="landing-section dark-bg">
         <div className="section-header">
           <div className="section-tag">06. PRESENTATION & Q&A</div>
-          <h2>Frequently Asked Questions & Evaluation Q&A</h2>
+          <h2>Frequently Asked Questions & <em>Evaluation Q&A</em></h2>
           <p>Key technical details and responses for judges, evaluators, and stakeholders.</p>
         </div>
 
@@ -427,7 +427,7 @@ export default function LandingPage({ onLaunchApp, onOpenCases, onOpenDashboard 
       <section id="team" className="landing-section">
         <div className="section-header">
           <div className="section-tag">07. TEAMWORK & TEAM MEMBERS</div>
-          <h2>Project Creators & Core Team</h2>
+          <h2>Project Creators & <em>Core Team</em></h2>
           <p>Collaborative engineering spanning machine learning, backend architecture, and UI design.</p>
         </div>
 
@@ -440,24 +440,24 @@ export default function LandingPage({ onLaunchApp, onOpenCases, onOpenDashboard 
           </div>
 
           <div className="glass-card team-card">
+            <div className="team-avatar">YS</div>
+            <h3>Yagyesh Singh</h3>
+            <div className="team-role">Full-Stack Architect</div>
+            <p>Designed Clerk auth integration, case management API, database schema, and frontend UI design system.</p>
+          </div>
+
+          <div className="glass-card team-card">
             <div className="team-avatar">BE</div>
-            <h3>Backend Architect</h3>
-            <div className="team-role">FastAPI & Database Engineer</div>
+            <h3>Backend Engineer</h3>
+            <div className="team-role">FastAPI & Database Architect</div>
             <p>Designed REST API endpoints, SQLite/SQLAlchemy ORM models, auto-migration profile layer, and CCTV matcher service.</p>
           </div>
 
           <div className="glass-card team-card">
-            <div className="team-avatar">FE</div>
-            <h3>Frontend Developer</h3>
-            <div className="team-role">React & UI Specialist</div>
-            <p>Created cyber-futuristic React dashboard, responsive mobile navigation, interactive evidence visualizer, and landing page.</p>
-          </div>
-
-          <div className="glass-card team-card">
             <div className="team-avatar">QA</div>
-            <h3>System Evaluator</h3>
+            <h3>Systems Evaluator</h3>
             <div className="team-role">Quality & Verification</div>
-            <p>Executed ground-truth test suits, empirical accuracy benchmarking, and end-to-end integration validation across CCTV test videos.</p>
+            <p>Executed ground-truth test suites, empirical accuracy benchmarking, and end-to-end integration validation across CCTV test videos.</p>
           </div>
         </div>
       </section>
@@ -467,7 +467,7 @@ export default function LandingPage({ onLaunchApp, onOpenCases, onOpenDashboard 
       ========================================== */}
       <footer className="landing-footer">
         <div className="footer-content">
-          <h2>Ready to Test the AI Missing Person System?</h2>
+          <h2>Ready to Test the <em>AI Missing Person System</em>?</h2>
           <p>Experience automated face identification on live CCTV footage with high-precision ArcFace matching.</p>
           <div className="footer-buttons">
             <button className="btn-hero-primary" onClick={() => onLaunchApp()}>
@@ -481,7 +481,7 @@ export default function LandingPage({ onLaunchApp, onOpenCases, onOpenDashboard 
             </button>
           </div>
           <div className="footer-copyright">
-            © 2026 AURA-FIND AI • Missing Person AI Detection System • Built for Public Safety
+            © 2026 Missing Person AI Detection System • Built for Public Safety & Law Enforcement
           </div>
         </div>
       </footer>
