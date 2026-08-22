@@ -67,7 +67,8 @@ html {
 
 body {
   margin: 0;
-  min-width: 1000px;
+  width: 100%;
+  overflow-x: hidden;
   background: 
     radial-gradient(circle at 85% 0%, rgba(212, 247, 114, 0.08), transparent 45%),
     radial-gradient(circle at 10% 90%, rgba(23, 61, 42, 0.6), transparent 50%),
@@ -75,6 +76,7 @@ body {
   color: var(--text-white);
   line-height: 1.6;
 }
+
 
 /* =========================================================
    TYPOGRAPHY
@@ -1929,4 +1931,135 @@ input:focus, select:focus, textarea:focus {
 .modal-btn-primary:hover {
   background: var(--accent-lime-hover);
   box-shadow: 0 4px 12px rgba(212, 247, 114, 0.2);
+}
+
+/* =========================================================
+   MOBILE & TABLET RESPONSIVE SYSTEM
+   ========================================================= */
+
+.bottom-nav {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .result-summary {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .control-card {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+}
+
+@media (max-width: 992px) {
+  .sidebar {
+    display: none;
+  }
+
+  .main {
+    margin-left: 0 !important;
+    padding-bottom: 75px !important;
+  }
+
+  .header {
+    padding: 0 20px;
+    height: 70px;
+  }
+
+  .header-title {
+    font-size: 18px;
+  }
+
+  .content {
+    padding: 20px 16px;
+    gap: 20px;
+  }
+
+  /* Fixed Mobile Bottom Navigation Bar */
+  .bottom-nav {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 64px;
+    background: rgba(11, 30, 20, 0.96);
+    backdrop-filter: blur(16px);
+    border-top: 1px solid var(--border);
+    z-index: 1000;
+    align-items: center;
+    justify-content: space-around;
+    padding: 0 8px;
+  }
+
+  .bottom-nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    flex: 1;
+    height: 100%;
+    background: none;
+    border: none;
+    color: var(--text-sage);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+  }
+
+  .bottom-nav-item.active {
+    color: var(--accent-lime);
+  }
+
+  .bottom-nav-label {
+    font-size: 12px;
+    font-weight: 600;
+  }
+}
+
+@media (max-width: 640px) {
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .result-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .upload-card, .analysis-section, .result-section {
+    padding: 20px 16px;
+  }
+
+  .analysis-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .auth-card {
+    padding: 24px 18px;
+    border-radius: var(--radius-md);
+  }
+
+  .primary-button, .btn-primary, .secondary-button {
+    width: 100%;
+  }
+
+  .header-right {
+    gap: 8px;
+  }
+
+  .connection {
+    font-size: 11px;
+    padding: 4px 10px;
+  }
 }
