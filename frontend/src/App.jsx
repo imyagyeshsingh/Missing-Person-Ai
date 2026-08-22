@@ -1,8 +1,14 @@
 import { useEffect, useState } from "react";
+import { useUser, useClerk, useAuth, AuthenticateWithRedirectCallback } from "@clerk/clerk-react";
 
 import Cases from "./cases.jsx";
 import CaseDetails from "./CaseDetails.jsx";
+import SignIn from "./components/auth/SignIn.jsx";
+import SignUp from "./components/auth/SignUp.jsx";
+import ForgotPassword from "./components/auth/ForgotPassword.jsx";
+import LogoutModal from "./components/auth/LogoutModal.jsx";
 import LandingPage from "./components/LandingPage.jsx";
+
 
 import {
   getCaseAnalyses,
@@ -18,12 +24,39 @@ import "./index.css";
 function App() {
 
   // ======================================================
-  // APPLICATION NAVIGATION
+  // APPLICATION NAVIGATION & CLERK AUTH STATE
   // ======================================================
+
+  let isLoaded = true;
+  let isSignedIn = true;
+  let clerkUser = null;
+  let signOut = async () => {};
+
+  try {
+    const userRes = useUser();
+    isLoaded = userRes?.isLoaded ?? true;
+    isSignedIn = userRes?.isSignedIn ?? true;
+    clerkUser = userRes?.user ?? null;
+    const clerkRes = useClerk();
+    if (clerkRes?.signOut) {
+      signOut = clerkRes.signOut;
+    }
+  } catch (err) {
+    // ClerkProvider not mounted, fallback gracefully
+  }
+
+
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const [showProfileDropdown, setShowProfileDropdown] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [currentPage, setCurrentPage] =
     useState("landing");
 
+<<<<<<< HEAD
+=======
+
+>>>>>>> teammate-auth
 
   const [activeCaseId, setActiveCaseId] =
     useState(null);
@@ -31,8 +64,25 @@ function App() {
   const [selectedCaseId, setSelectedCaseId] =
     useState(null);
 
-  const [mobileMenuOpen, setMobileMenuOpen] =
-    useState(false);
+  // Sync routing state based on Clerk auth state
+  useEffect(() => {
+    // Handle SSO callback redirect from Google OAuth
+    if (window.location.pathname === "/sso-callback") {
+      setCurrentPage("sso-callback");
+      return;
+    }
+
+    // Landing page is accessible to everyone
+    if (currentPage === "landing") return;
+
+    if (!isLoaded) return;
+
+    // If signed in with Clerk, redirect from auth pages to dashboard
+    if (isSignedIn && ["signin", "signup", "forgot-password", "sso-callback"].includes(currentPage)) {
+      setCurrentPage("dashboard");
+    }
+  }, [isLoaded, isSignedIn, currentPage]);
+
 
 
   // ======================================================
@@ -627,7 +677,7 @@ function App() {
           >
 
             <span>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+              ▣
             </span>
 
             Dashboard
@@ -654,7 +704,7 @@ function App() {
           >
 
             <span>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>
+              ◉
             </span>
 
             Cases
@@ -682,7 +732,7 @@ function App() {
             }
           >
             <span>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 10 4.553-2.276A1 1 0 0 1 21 8.618v6.764a1 1 0 0 1-1.447.894L15 14M5 18h8a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2Z"/></svg>
+              ◫
             </span>
 
             CCTV Analysis
@@ -704,7 +754,7 @@ function App() {
           >
 
             <span>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+              ⚠
             </span>
 
             Alerts
@@ -728,7 +778,7 @@ function App() {
           >
 
             <span>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              ◎
             </span>
 
             Missing Persons
@@ -751,7 +801,7 @@ function App() {
           >
 
             <span>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg>
+              ▤
             </span>
 
             Reports
@@ -781,7 +831,7 @@ function App() {
               transition: "all 0.2s ease"
             }}
             onClick={() => {
-              console.log("Logout clicked");
+              setShowLogoutConfirm(true);
             }}
             onMouseEnter={(e) => {
               e.currentTarget.style.color = "#00ff7f";
@@ -795,7 +845,7 @@ function App() {
             }}
           >
             <span>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+              ⎋
             </span>
             Logout
           </button>
@@ -875,11 +925,14 @@ function App() {
 
       <header className="header">
 
-        {/* Desktop Header Left */}
-        <div className="header-left-desktop">
+        <div>
+
           <div className="page-label">
+
             {label}
+
           </div>
+
 
           <h1 className="header-title">
             {isCasesPage ? (
@@ -890,95 +943,96 @@ function App() {
               <>CCTV <em>Intelligence</em> Dashboard</>
             )}
           </h1>
+
         </div>
 
-        {/* Mobile & Tablet Header Left (Profile Option) */}
-        <div className="header-left-mobile">
-          <button
-            type="button"
-            className="mobile-profile-btn"
-            onClick={() => {
-              console.log("Profile clicked");
-            }}
-          >
-            <div className="avatar">AI</div>
-            <span>Profile</span>
-          </button>
-        </div>
 
-        {/* Mobile & Tablet Header Title */}
-        <div className="header-title-mobile">
-          {isCasesPage ? (
-            "Cases"
-          ) : isCaseDetailsPage ? (
-            `Case #${selectedCaseId || caseId}`
-          ) : (
-            "CCTV Intelligence"
-          )}
-        </div>
-
-        {/* Desktop Header Right */}
         <div className="header-right">
 
-          <button
-            type="button"
-            className="signin-btn"
-            style={{
-              padding: "6px 14px",
-              borderRadius: "20px",
-              fontSize: "12px",
-              fontWeight: "600",
-              background: "rgba(0, 255, 127, 0.1)",
-              border: "1px solid rgba(0, 255, 127, 0.3)",
-              color: "#00ff7f",
-              cursor: "pointer",
-              transition: "all 0.2s ease",
-              boxShadow: "0 0 10px rgba(0, 255, 127, 0.05)",
-            }}
-            onClick={() => {
-              console.log("Sign In clicked");
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.background = "rgba(0, 255, 127, 0.2)";
-              e.currentTarget.style.boxShadow = "0 0 15px rgba(0, 255, 127, 0.2)";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.background = "rgba(0, 255, 127, 0.1)";
-              e.currentTarget.style.boxShadow = "0 0 10px rgba(0, 255, 127, 0.05)";
-            }}
-          >
-            Sign In
-          </button>
+          <div className="connection">
 
-          <div className="avatar">
-            AI
+            <span />
+
           </div>
 
-        </div>
+          {clerkUser ? (
+            <div className="profile-menu-container">
+              <button
+                type="button"
+                className="profile-badge"
+                onClick={() => setShowProfileDropdown(!showProfileDropdown)}
+              >
+                👤 {clerkUser.fullName || clerkUser.primaryEmailAddress?.emailAddress || "Admin"}
+              </button>
 
-        {/* Mobile & Tablet Header Right (Burger Menu Button) */}
-        <div className="header-right-mobile">
-          <button
-            type="button"
-            className="mobile-burger-btn"
-            aria-label="Toggle navigation menu"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          >
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              {mobileMenuOpen ? (
-                <>
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </>
-              ) : (
-                <>
-                  <line x1="4" y1="6" x2="20" y2="6" />
-                  <line x1="4" y1="12" x2="20" y2="12" />
-                  <line x1="4" y1="18" x2="20" y2="18" />
-                </>
+              {showProfileDropdown && (
+                <div className="profile-dropdown">
+                  <button
+                    type="button"
+                    className="profile-dropdown-item"
+                    onClick={() => {
+                      alert("Profile Settings");
+                      setShowProfileDropdown(false);
+                    }}
+                  >
+                    👤 Profile
+                  </button>
+                  <button
+                    type="button"
+                    className="profile-dropdown-item"
+                    onClick={() => {
+                      alert("System Settings");
+                      setShowProfileDropdown(false);
+                    }}
+                  >
+                    ⚙️ Settings
+                  </button>
+                  <div className="profile-dropdown-divider" />
+                  <button
+                    type="button"
+                    className="profile-dropdown-item"
+                    style={{ color: "var(--red)" }}
+                    onClick={() => {
+                      setShowProfileDropdown(false);
+                      setShowLogoutConfirm(true);
+                    }}
+                  >
+                    ⎋ Logout
+                  </button>
+                </div>
               )}
-            </svg>
-          </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="signin-btn"
+              style={{
+                padding: "6px 14px",
+                borderRadius: "20px",
+                fontSize: "12px",
+                fontWeight: "600",
+                background: "rgba(0, 255, 127, 0.1)",
+                border: "1px solid rgba(0, 255, 127, 0.3)",
+                color: "#00ff7f",
+                cursor: "pointer",
+                transition: "all 0.2s ease",
+                boxShadow: "0 0 10px rgba(0, 255, 127, 0.05)",
+              }}
+              onClick={() => {
+                setCurrentPage("signin");
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.background = "rgba(0, 255, 127, 0.2)";
+                e.currentTarget.style.boxShadow = "0 0 15px rgba(0, 255, 127, 0.2)";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.background = "rgba(0, 255, 127, 0.1)";
+                e.currentTarget.style.boxShadow = "0 0 10px rgba(0, 255, 127, 0.05)";
+              }}
+            >
+              Sign In
+            </button>
+          )}
         </div>
 
       </header>
@@ -986,6 +1040,7 @@ function App() {
     );
 
   }
+
 
 
   // ======================================================
@@ -1005,10 +1060,10 @@ function App() {
           <div className="mobile-menu-header">
 
             <div className="brand" style={{ height: "auto", borderBottom: "none", padding: 0 }}>
-              <div className="brand-icon">MP</div>
+              <div className="brand-icon">AI</div>
               <div>
                 <div className="brand-title">Missing Person</div>
-                <div className="brand-subtitle">AI Intelligence</div>
+                <div className="brand-subtitle">AI Detection System</div>
               </div>
             </div>
 
@@ -1026,143 +1081,41 @@ function App() {
           <nav className="mobile-menu-nav">
 
             <div className="nav-section">
-              MAIN
+              SYSTEM
             </div>
 
             <button
               type="button"
-              className={`nav-item ${currentPage === "dashboard" && !activeCaseId ? "active" : ""}`}
+              className={`nav-item ${currentPage === "landing" ? "active" : ""}`}
               onClick={() => {
-                setCurrentPage("dashboard");
+                setCurrentPage("landing");
                 setMobileMenuOpen(false);
               }}
             >
-              <span>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-              </span>
+              Overview / Home
+            </button>
+
+            <button
+              type="button"
+              className={`nav-item ${currentPage === "dashboard" ? "active" : ""}`}
+              onClick={() => {
+                handleOpenDashboard();
+                setMobileMenuOpen(false);
+              }}
+            >
               Dashboard
             </button>
 
             <button
               type="button"
-              className={`nav-item ${currentPage === "cases" ? "active" : ""}`}
+              className={`nav-item ${currentPage === "cases" || currentPage === "case-details" ? "active" : ""}`}
               onClick={() => {
                 handleOpenCases();
                 setMobileMenuOpen(false);
               }}
             >
-              <span>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>
-              </span>
               Cases
             </button>
-
-
-            <button
-              type="button"
-              className={`nav-item ${currentPage === "dashboard" && activeCaseId ? "active" : ""}`}
-              onClick={() => {
-                handleOpenCCTV(activeCaseId || caseId);
-                setMobileMenuOpen(false);
-              }}
-            >
-              <span>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 10 4.553-2.276A1 1 0 0 1 21 8.618v6.764a1 1 0 0 1-1.447.894L15 14M5 18h8a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2Z"/></svg>
-              </span>
-              CCTV Analysis
-            </button>
-
-
-            <button
-              type="button"
-              className="nav-item"
-              onClick={() => {
-                setError("Alerts module is coming next.");
-                setMobileMenuOpen(false);
-              }}
-            >
-              <span>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
-              </span>
-              Alerts
-            </button>
-
-
-            <div className="nav-section">
-              MANAGEMENT
-            </div>
-
-            <button
-              type="button"
-              className="nav-item"
-              onClick={() => {
-                handleOpenCases();
-                setMobileMenuOpen(false);
-              }}
-            >
-              <span>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-              </span>
-              Missing Persons
-            </button>
-
-
-            <button
-              type="button"
-              className="nav-item"
-              onClick={() => {
-                setError("Reports module is coming next.");
-                setMobileMenuOpen(false);
-              }}
-            >
-              <span>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg>
-              </span>
-              Reports
-            </button>
-
-
-            <div className="nav-section">
-              ACCOUNT & SYSTEM
-            </div>
-
-            <button
-              type="button"
-              className="nav-item"
-              onClick={() => {
-                console.log("Sign In clicked");
-                setMobileMenuOpen(false);
-              }}
-            >
-              <span>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/></svg>
-              </span>
-              Sign In
-            </button>
-
-
-            <button
-              type="button"
-              className="nav-item logout-btn"
-              onClick={() => {
-                console.log("Logout clicked");
-                setMobileMenuOpen(false);
-              }}
-            >
-              <span>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
-              </span>
-              Logout
-            </button>
-
-
-            <div className="system-status" style={{ marginTop: "12px" }}>
-              <div className="status-dot" />
-              <div>
-                <strong>System Online</strong>
-                <span>AI engine operational</span>
-              </div>
-            </div>
 
           </nav>
 
@@ -1187,21 +1140,14 @@ function App() {
 
         <button
           type="button"
-          className={`bottom-nav-item ${currentPage === "dashboard" && !selectedAnalysis ? "active" : ""}`}
+          className={`bottom-nav-item ${currentPage === "landing" ? "active" : ""}`}
           onClick={() => {
-            setCurrentPage("dashboard");
+            setCurrentPage("landing");
             window.scrollTo({ top: 0, behavior: "smooth" });
           }}
         >
-          <div className="bottom-nav-icon-wrapper">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-              <polyline points="9 22 9 12 15 12 15 22"/>
-            </svg>
-          </div>
           <span className="bottom-nav-label">Home</span>
         </button>
-
 
         <button
           type="button"
@@ -1211,58 +1157,18 @@ function App() {
             window.scrollTo({ top: 0, behavior: "smooth" });
           }}
         >
-          <div className="bottom-nav-icon-wrapper">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="10"/>
-              <path d="M12 8v8"/>
-              <path d="M8 12h8"/>
-            </svg>
-          </div>
-          <span className="bottom-nav-label">Create Case</span>
+          <span className="bottom-nav-label">Cases</span>
         </button>
-
 
         <button
           type="button"
-          className={`bottom-nav-item ${currentPage === "dashboard" && selectedAnalysis ? "active" : ""}`}
+          className={`bottom-nav-item ${currentPage === "dashboard" ? "active" : ""}`}
           onClick={() => {
-            setCurrentPage("dashboard");
-            const element = document.querySelector(".cctv-upload-zone, .upload-container, .analysis-section, .dashboard-grid");
-            if (element) {
-              element.scrollIntoView({ behavior: "smooth" });
-            } else {
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }
+            handleOpenDashboard();
+            window.scrollTo({ top: 0, behavior: "smooth" });
           }}
         >
-          <div className="bottom-nav-icon-wrapper">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <rect width="18" height="18" x="3" y="3" rx="2"/>
-              <path d="M7 16v-4"/>
-              <path d="M12 16V8"/>
-              <path d="M17 16v-6"/>
-            </svg>
-          </div>
-          <span className="bottom-nav-label">Analysis</span>
-        </button>
-
-
-        <button
-          type="button"
-          className="bottom-nav-item"
-          onClick={() => {
-            setError("Reports module is coming next.");
-          }}
-        >
-          <div className="bottom-nav-icon-wrapper">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/>
-              <polyline points="14 2 14 8 20 8"/>
-              <line x1="16" x2="8" y1="13" y2="13"/>
-              <line x1="16" x2="8" y1="17" y2="17"/>
-            </svg>
-          </div>
-          <span className="bottom-nav-label">Report</span>
+          <span className="bottom-nav-label">Dashboard</span>
         </button>
 
       </nav>
@@ -1270,6 +1176,7 @@ function App() {
     );
 
   }
+
 
 
   // ======================================================
@@ -1430,7 +1337,7 @@ function App() {
 
           <section className="control-card">
 
-            <div className="control-card-info">
+            <div>
 
               <div className="card-label">
                 ACTIVE CASE
@@ -2282,6 +2189,37 @@ function App() {
   // MAIN RENDER
   // ======================================================
 
+<<<<<<< HEAD
+=======
+  // Handle SSO callback page (Google OAuth redirect)
+  if (currentPage === "sso-callback" || window.location.pathname === "/sso-callback") {
+
+    return (
+      <div style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        minHeight: "100vh",
+        background: "#0b1e14",
+        color: "#d4f772",
+        fontFamily: "Outfit, sans-serif",
+        flexDirection: "column",
+        gap: "16px"
+      }}>
+        <div style={{
+          width: "44px", height: "44px",
+          borderRadius: "8px",
+          background: "rgba(212,247,114,0.15)",
+          border: "1px solid rgba(212,247,114,0.45)",
+          display: "flex", alignItems: "center", justifyContent: "center",
+          fontSize: "18px", fontWeight: "800"
+        }}>AI</div>
+        <p style={{ color: "#a0b8a9", fontSize: "14px" }}>Completing Google sign-in...</p>
+        <AuthenticateWithRedirectCallback />
+      </div>
+    );
+  }
+
   if (currentPage === "landing") {
     return (
       <LandingPage
@@ -2292,57 +2230,93 @@ function App() {
     );
   }
 
+  if (currentPage === "signin") {
+    return (
+      <SignIn
+        onNavigate={setCurrentPage}
+      />
+    );
+  }
+
+  if (currentPage === "signup") {
+    return (
+      <SignUp
+        onNavigate={setCurrentPage}
+      />
+    );
+  }
+
+  if (currentPage === "forgot-password") {
+    return (
+      <ForgotPassword onNavigate={setCurrentPage} />
+    );
+  }
+
   return (
+    <>
+      <div className="app">
 
-    <div className="app">
+        {/* ==================================================
+          SIDEBAR
+        ================================================== */}
 
-      {/* ==================================================
-        SIDEBAR
-    ================================================== */}
-
-      {renderSidebar()}
-
-
-      {/* ==================================================
-        MAIN
-    ================================================== */}
-
-      <main className="main">
-
-        {currentPage === "cases" ? (
-
-          renderCasesPage()
-
-        ) : currentPage === "case-details" ? (
-
-          renderCaseDetailsPage()
-
-        ) : (
-
-          renderDashboardPage()
-
-        )}
-
-      </main>
+        {renderSidebar()}
 
 
+        {/* ==================================================
+          MAIN
+        ================================================== */}
 
-      {/* ==================================================
-        FIXED BOTTOM NAVIGATION (MOBILE & TABLET)
-    ================================================== */}
+        <main className="main">
 
-      {renderBottomNav()}
+          {currentPage === "cases" ? (
+
+            renderCasesPage()
+
+          ) : currentPage === "case-details" ? (
+
+            renderCaseDetailsPage()
+
+          ) : (
+
+            renderDashboardPage()
+
+          )}
+
+        </main>
+
+        {/* ==================================================
+          FIXED BOTTOM NAVIGATION (MOBILE & TABLET)
+        ================================================== */}
+
+        {renderBottomNav()}
 
 
-      {/* ==================================================
-        MOBILE DRAWER MENU OVERLAY
-    ================================================== */}
+        {/* ==================================================
+          MOBILE DRAWER MENU OVERLAY
+        ================================================== */}
 
-      {renderMobileMenu()}
+        {renderMobileMenu()}
 
-    </div>
+      </div>
 
+      <LogoutModal
+        isOpen={showLogoutConfirm}
+        onCancel={() => setShowLogoutConfirm(false)}
+        onConfirm={async () => {
+          try {
+            await signOut();
+            setCurrentPage("signin");
+          } catch (err) {
+            console.error("Sign out failed:", err);
+          } finally {
+            setShowLogoutConfirm(false);
+          }
+        }}
+      />
+    </>
   );
+
 
 }
 
