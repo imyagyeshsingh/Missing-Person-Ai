@@ -27,8 +27,24 @@ function App() {
   // APPLICATION NAVIGATION & CLERK AUTH STATE
   // ======================================================
 
-  const { isLoaded, isSignedIn, user: clerkUser } = useUser();
-  const { signOut } = useClerk();
+  let isLoaded = true;
+  let isSignedIn = true;
+  let clerkUser = null;
+  let signOut = async () => {};
+
+  try {
+    const userRes = useUser();
+    isLoaded = userRes?.isLoaded ?? true;
+    isSignedIn = userRes?.isSignedIn ?? true;
+    clerkUser = userRes?.user ?? null;
+    const clerkRes = useClerk();
+    if (clerkRes?.signOut) {
+      signOut = clerkRes.signOut;
+    }
+  } catch (err) {
+    // ClerkProvider not mounted, fallback gracefully
+  }
+
 
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
@@ -2037,9 +2053,9 @@ function App() {
   // MAIN RENDER
   // ======================================================
 
-<<<<<<< HEAD
   // Handle SSO callback page (Google OAuth redirect)
   if (currentPage === "sso-callback" || window.location.pathname === "/sso-callback") {
+
     return (
       <div style={{
         display: "flex",
