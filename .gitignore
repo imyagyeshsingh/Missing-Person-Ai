@@ -6,7 +6,51 @@
 node_modules/
 **/node_modules/
 
-# Environment files (NEVER commit secrets)
+# Python Virtual Environments
+.venv/
+backend/.venv/
+venv/
+env/
+ENV/
+
+# Python Cache & Bytecode
+__pycache__/
+*.pyc
+*.pyo
+*.py[cod]
+.pytest_cache/
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+*.so
+
+# Databases
+*.db
+*.sqlite
+*.sqlite3
+backend/missing_person.db
+backend/data/missing_person.db
+
+# User Uploads and Processing Artifacts
+backend/data/cctv_videos/*
+backend/data/cctv_results/*
+backend/data/missing_persons/*
+!backend/data/cctv_videos/.gitkeep
+!backend/data/cctv_results/.gitkeep
+!backend/data/missing_persons/.gitkeep
+uploads/
+*.mp4
+*.avi
+*.mov
+
+# Models and Weights
+*.onnx
+backend/models/buffalo_l/
+
+# Environment and Local Configurations
 .env
 .env.local
 .env.*.local
@@ -15,23 +59,6 @@ node_modules/
 backend/.env
 frontend/.env
 frontend/.env.local
-
-# Python
-__pycache__/
-*.py[cod]
-*.pyo
-*.pyd
-.Python
-*.egg
-*.egg-info/
-dist/
-build/
-.eggs/
-*.so
-venv/
-.venv/
-env/
-ENV/
 
 # Build output
 frontend/dist/
@@ -63,9 +90,3 @@ Thumbs.db
 coverage/
 .coverage
 htmlcov/
-
-# Uploads
-uploads/
-*.mp4
-*.avi
-*.mov

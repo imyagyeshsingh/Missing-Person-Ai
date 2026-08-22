@@ -3,8 +3,8 @@ import cv2
 from app.services.face_engine import face_engine
 
 
-IMAGE_1 = "data/test_reference.jpg"
-IMAGE_2 = "data/test_reference_2.jpg"
+IMAGE_1 = "data/reference/reference_01.jpg"
+IMAGE_2 = "data/reference/reference_02.jpg"
 
 
 def load_image(path):
