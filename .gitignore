@@ -30,8 +30,13 @@ backend/data/missing_persons/*
 !backend/data/cctv_results/.gitkeep
 !backend/data/missing_persons/.gitkeep
 
+# Models and Weights
+*.onnx
+backend/models/buffalo_l/
+
 # Environment and Local Configurations
 .env
 .env.local
 .DS_Store
 *.log
+

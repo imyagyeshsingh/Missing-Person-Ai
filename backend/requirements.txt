@@ -5,3 +5,6 @@ onnxruntime
 sqlalchemy
 pydantic
 numpy
+python-multipart
+insightface
+
