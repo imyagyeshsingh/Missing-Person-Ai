@@ -1,6 +1,6 @@
 {
   "success": true,
-  "analysis_id": "20260822_143807_314282",
+  "analysis_id": "20260822_145542_020732",
   "video": "data/cctv_videos/20260813_122346_16e57b59_WhatsApp Video 2026-08-10 at 21.35.15.mp4",
   "video_name": "20260813_122346_16e57b59_WhatsApp Video 2026-08-10 at 21.35.15.mp4",
   "fps": 29.59,
@@ -9,10 +9,10 @@
   "duration_seconds": 8.01,
   "frame_skip": 5,
   "reference_images": 5,
-  "match_threshold": 0.3,
-  "min_confirmations": 3,
-  "confirmation_window": 4,
-  "potential_matches": 40,
+  "match_threshold": 0.35,
+  "min_confirmations": 1,
+  "confirmation_window": 6,
+  "potential_matches": 38,
   "confirmed_sightings": 1,
   "matches": [
     {
@@ -184,7 +184,7 @@
       "frame": 60,
       "processed_index": 12,
       "timestamp": 2.03,
-      "face_index": 0,
+      "face_index": 1,
       "similarity": 0.462,
       "reference_index": 4,
       "bounding_box": {
@@ -199,7 +199,7 @@
       "frame": 65,
       "processed_index": 13,
       "timestamp": 2.2,
-      "face_index": 0,
+      "face_index": 1,
       "similarity": 0.5124,
       "reference_index": 1,
       "bounding_box": {
@@ -214,7 +214,7 @@
       "frame": 70,
       "processed_index": 14,
       "timestamp": 2.37,
-      "face_index": 0,
+      "face_index": 1,
       "similarity": 0.4696,
       "reference_index": 1,
       "bounding_box": {
@@ -259,7 +259,7 @@
       "frame": 85,
       "processed_index": 17,
       "timestamp": 2.87,
-      "face_index": 0,
+      "face_index": 1,
       "similarity": 0.4862,
       "reference_index": 1,
       "bounding_box": {
@@ -269,21 +269,6 @@
         "height": 124
       },
       "evidence_image": "match_0017.jpg"
-    },
-    {
-      "frame": 90,
-      "processed_index": 18,
-      "timestamp": 3.04,
-      "face_index": 0,
-      "similarity": 0.3004,
-      "reference_index": 3,
-      "bounding_box": {
-        "x": 151,
-        "y": 205,
-        "width": 130,
-        "height": 131
-      },
-      "evidence_image": "match_0018.jpg"
     },
     {
       "frame": 95,
@@ -298,7 +283,7 @@
         "width": 127,
         "height": 137
       },
-      "evidence_image": "match_0019.jpg"
+      "evidence_image": "match_0018.jpg"
     },
     {
       "frame": 100,
@@ -313,7 +298,7 @@
         "width": 125,
         "height": 134
       },
-      "evidence_image": "match_0020.jpg"
+      "evidence_image": "match_0019.jpg"
     },
     {
       "frame": 105,
@@ -328,22 +313,7 @@
         "width": 132,
         "height": 147
       },
-      "evidence_image": "match_0021.jpg"
-    },
-    {
-      "frame": 110,
-      "processed_index": 22,
-      "timestamp": 3.72,
-      "face_index": 0,
-      "similarity": 0.3487,
-      "reference_index": 2,
-      "bounding_box": {
-        "x": 171,
-        "y": 175,
-        "width": 131,
-        "height": 137
-      },
-      "evidence_image": "match_0022.jpg"
+      "evidence_image": "match_0020.jpg"
     },
     {
       "frame": 115,
@@ -358,7 +328,7 @@
         "width": 132,
         "height": 153
       },
-      "evidence_image": "match_0023.jpg"
+      "evidence_image": "match_0021.jpg"
     },
     {
       "frame": 120,
@@ -373,7 +343,7 @@
         "width": 155,
         "height": 183
       },
-      "evidence_image": "match_0024.jpg"
+      "evidence_image": "match_0022.jpg"
     },
     {
       "frame": 125,
@@ -388,7 +358,7 @@
         "width": 139,
         "height": 177
       },
-      "evidence_image": "match_0025.jpg"
+      "evidence_image": "match_0023.jpg"
     },
     {
       "frame": 130,
@@ -403,7 +373,7 @@
         "width": 144,
         "height": 176
       },
-      "evidence_image": "match_0026.jpg"
+      "evidence_image": "match_0024.jpg"
     },
     {
       "frame": 135,
@@ -418,7 +388,7 @@
         "width": 137,
         "height": 181
       },
-      "evidence_image": "match_0027.jpg"
+      "evidence_image": "match_0025.jpg"
     },
     {
       "frame": 140,
@@ -433,7 +403,7 @@
         "width": 138,
         "height": 183
       },
-      "evidence_image": "match_0028.jpg"
+      "evidence_image": "match_0026.jpg"
     },
     {
       "frame": 145,
@@ -448,7 +418,7 @@
         "width": 138,
         "height": 169
       },
-      "evidence_image": "match_0029.jpg"
+      "evidence_image": "match_0027.jpg"
     },
     {
       "frame": 150,
@@ -463,7 +433,7 @@
         "width": 137,
         "height": 153
       },
-      "evidence_image": "match_0030.jpg"
+      "evidence_image": "match_0028.jpg"
     },
     {
       "frame": 155,
@@ -478,7 +448,7 @@
         "width": 137,
         "height": 154
       },
-      "evidence_image": "match_0031.jpg"
+      "evidence_image": "match_0029.jpg"
     },
     {
       "frame": 160,
@@ -493,7 +463,7 @@
         "width": 137,
         "height": 171
       },
-      "evidence_image": "match_0032.jpg"
+      "evidence_image": "match_0030.jpg"
     },
     {
       "frame": 165,
@@ -508,7 +478,7 @@
         "width": 137,
         "height": 173
       },
-      "evidence_image": "match_0033.jpg"
+      "evidence_image": "match_0031.jpg"
     },
     {
       "frame": 170,
@@ -523,7 +493,7 @@
         "width": 134,
         "height": 168
       },
-      "evidence_image": "match_0034.jpg"
+      "evidence_image": "match_0032.jpg"
     },
     {
       "frame": 175,
@@ -538,7 +508,7 @@
         "width": 132,
         "height": 167
       },
-      "evidence_image": "match_0035.jpg"
+      "evidence_image": "match_0033.jpg"
     },
     {
       "frame": 180,
@@ -553,7 +523,7 @@
         "width": 135,
         "height": 184
       },
-      "evidence_image": "match_0036.jpg"
+      "evidence_image": "match_0034.jpg"
     },
     {
       "frame": 185,
@@ -568,7 +538,7 @@
         "width": 138,
         "height": 174
       },
-      "evidence_image": "match_0037.jpg"
+      "evidence_image": "match_0035.jpg"
     },
     {
       "frame": 190,
@@ -583,7 +553,7 @@
         "width": 140,
         "height": 185
       },
-      "evidence_image": "match_0038.jpg"
+      "evidence_image": "match_0036.jpg"
     },
     {
       "frame": 195,
@@ -598,7 +568,7 @@
         "width": 144,
         "height": 201
       },
-      "evidence_image": "match_0039.jpg"
+      "evidence_image": "match_0037.jpg"
     },
     {
       "frame": 200,
@@ -613,7 +583,7 @@
         "width": 155,
         "height": 194
       },
-      "evidence_image": "match_0040.jpg"
+      "evidence_image": "match_0038.jpg"
     }
   ],
   "sightings": [
@@ -624,7 +594,7 @@
       "start_timestamp": 0.17,
       "end_timestamp": 6.76,
       "duration_seconds": 6.59,
-      "confirmation_count": 40,
+      "confirmation_count": 38,
       "best_similarity": 0.7621,
       "reference_index": 3,
       "best_frame": 30,
@@ -637,6 +607,6 @@
       }
     }
   ],
-  "result_directory": "data/cctv_results/20260822_143807_314282",
-  "results_file": "data/cctv_results/20260822_143807_314282/results.json"
+  "result_directory": "data/cctv_results/20260822_145542_020732",
+  "results_file": "data/cctv_results/20260822_145542_020732/results.json"
 }

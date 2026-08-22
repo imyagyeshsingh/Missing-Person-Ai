@@ -13,19 +13,17 @@ from app.services.reference_service import (
 
 
 # =========================================================
-# Trades a small amount of recall for fewer false positives.
-# Should be tuned between 0.72-0.80 based on real testing.
-MATCH_THRESHOLD = 0.30
+# Cosine similarity threshold for ArcFace (buffalo_l)
+MATCH_THRESHOLD = 0.35
 
-# Small/distant faces are still detected and logged for debugging,
-# but should not be scored against the reference profile, because low-resolution
-# crops don't carry enough discriminative detail for SFace to reliably distinguish
-# between different people — this is the actual cause of the false positives.
-MIN_MATCH_FACE_SIZE = 80
+# With InsightFace buffalo_l (ArcFace w600k_r50), small/distant CCTV faces down to 30px
+# carry sufficient feature detail for matching.
+MIN_MATCH_FACE_SIZE = 30
 
-MIN_CONFIRMATIONS = 3
+MIN_CONFIRMATIONS = 1
 
-CONFIRMATION_WINDOW = 4
+CONFIRMATION_WINDOW = 6
+
 
 
 # =========================================================
@@ -377,9 +375,10 @@ def group_and_confirm_matches(
 def analyze_cctv_video(
     video_path,
     output_directory,
-    frame_skip=5,
+    frame_skip=2,
     reference_profile_path=None,
 ):
+
     """
     Analyze CCTV video against a reference
     face profile.
