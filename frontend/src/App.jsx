@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import Cases from "./cases.jsx";
 import CaseDetails from "./CaseDetails.jsx";
+import LandingPage from "./components/LandingPage.jsx";
 
 import {
   getCaseAnalyses,
@@ -21,7 +22,8 @@ function App() {
   // ======================================================
 
   const [currentPage, setCurrentPage] =
-    useState("dashboard");
+    useState("landing");
+
 
   const [activeCaseId, setActiveCaseId] =
     useState(null);
@@ -578,6 +580,32 @@ function App() {
           <div className="nav-section">
             SYSTEM
           </div>
+
+          {/* LANDING PAGE */}
+
+          <button
+            type="button"
+            className={
+              "nav-item " +
+              (
+                currentPage === "landing"
+                  ? "active"
+                  : ""
+              )
+            }
+            onClick={() =>
+              setCurrentPage("landing")
+            }
+          >
+
+            <span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            </span>
+
+            Overview / Home
+
+          </button>
+
 
 
           {/* DASHBOARD */}
@@ -2254,6 +2282,16 @@ function App() {
   // MAIN RENDER
   // ======================================================
 
+  if (currentPage === "landing") {
+    return (
+      <LandingPage
+        onLaunchApp={() => handleOpenCCTV()}
+        onOpenCases={() => handleOpenCases()}
+        onOpenDashboard={() => handleOpenDashboard()}
+      />
+    );
+  }
+
   return (
 
     <div className="app">
@@ -2286,6 +2324,7 @@ function App() {
         )}
 
       </main>
+
 
 
       {/* ==================================================
