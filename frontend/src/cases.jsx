@@ -35,6 +35,9 @@ function Cases({ onOpenCase }) {
     const [referenceFiles, setReferenceFiles] =
         useState([]);
 
+    const [createReferenceFiles, setCreateReferenceFiles] =
+        useState([]);
+
     const [searchQuery, setSearchQuery] =
         useState("");
 
@@ -175,6 +178,22 @@ function Cases({ onOpenCase }) {
 
     }
 
+    function handleCreateReferenceFilesChange(event) {
+        const files = Array.from(event.target.files || []);
+        if (!files.length) return;
+
+        setCreateReferenceFiles(previous => {
+            const combined = [...previous, ...files].slice(0, 5);
+            return combined;
+        });
+    }
+
+    function removeCreateReferenceFile(indexToRemove) {
+        setCreateReferenceFiles(previous =>
+            previous.filter((_, idx) => idx !== indexToRemove)
+        );
+    }
+
 
     // ======================================================
     // CREATE CASE
@@ -251,6 +270,18 @@ function Cases({ onOpenCase }) {
             const newCase =
                 result?.case;
 
+            // Upload reference images if any were selected during case registration
+            if (newCase?.id && createReferenceFiles.length > 0) {
+                try {
+                    await uploadReferenceImages(
+                        newCase.id,
+                        createReferenceFiles
+                    );
+                } catch (refUploadErr) {
+                    console.warn("Reference photos upload notice:", refUploadErr);
+                }
+            }
+
 
             setForm({
                 name: "",
@@ -261,6 +292,7 @@ function Cases({ onOpenCase }) {
                 description: "",
             });
 
+            setCreateReferenceFiles([]);
 
             setShowCreateForm(false);
 
@@ -939,6 +971,114 @@ function Cases({ onOpenCase }) {
                                     onChange={handleChange}
                                     placeholder="Clothing, appearance, identifying marks or other useful information..."
                                 />
+
+                            </div>
+
+                            <div className="form-field full" style={{ marginTop: "6px" }}>
+
+                                <label style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                                    <span>Reference Photos (Upload 1 to 5 front-facing face photos)</span>
+                                    <span style={{ fontSize: "11px", color: "#d4f772", fontWeight: "700" }}>
+                                        {createReferenceFiles.length}/5 Selected
+                                    </span>
+                                </label>
+
+                                <div style={{
+                                    border: "1px dashed rgba(212, 247, 114, 0.4)",
+                                    borderRadius: "10px",
+                                    padding: "20px 16px",
+                                    background: "rgba(11, 30, 20, 0.6)",
+                                    textAlign: "center"
+                                }}>
+                                    <input
+                                        id="create-case-ref-input"
+                                        type="file"
+                                        multiple
+                                        accept=".jpg,.jpeg,.png,.webp"
+                                        style={{ display: "none" }}
+                                        onChange={handleCreateReferenceFilesChange}
+                                        disabled={creating || createReferenceFiles.length >= 5}
+                                    />
+
+                                    <label
+                                        htmlFor="create-case-ref-input"
+                                        style={{
+                                            display: "inline-flex",
+                                            alignItems: "center",
+                                            gap: "8px",
+                                            cursor: createReferenceFiles.length >= 5 ? "not-allowed" : "pointer",
+                                            padding: "10px 20px",
+                                            background: "rgba(212, 247, 114, 0.15)",
+                                            color: "#d4f772",
+                                            borderRadius: "8px",
+                                            fontSize: "13px",
+                                            fontWeight: "700",
+                                            border: "1px solid rgba(212, 247, 114, 0.35)",
+                                            transition: "all 0.2s ease"
+                                        }}
+                                    >
+                                        📷 Choose Reference Photos
+                                    </label>
+
+                                    <p style={{ fontSize: "12px", color: "#a0b8a9", margin: "10px 0 0", lineHeight: "1.5" }}>
+                                        Upload up to 5 clear photos. ArcFace AI extracts 512-dim facial landmarks & builds the biometric recognition centroid.
+                                    </p>
+
+                                    {createReferenceFiles.length > 0 && (
+                                        <div style={{
+                                            display: "flex",
+                                            gap: "12px",
+                                            marginTop: "16px",
+                                            flexWrap: "wrap",
+                                            justifyContent: "center"
+                                        }}>
+                                            {createReferenceFiles.map((file, idx) => (
+                                                <div
+                                                    key={idx}
+                                                    style={{
+                                                        position: "relative",
+                                                        width: "72px",
+                                                        height: "72px",
+                                                        borderRadius: "8px",
+                                                        overflow: "hidden",
+                                                        border: "2px solid #d4f772",
+                                                        boxShadow: "0 4px 12px rgba(0,0,0,0.4)"
+                                                    }}
+                                                >
+                                                    <img
+                                                        src={URL.createObjectURL(file)}
+                                                        alt={file.name}
+                                                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => removeCreateReferenceFile(idx)}
+                                                        title="Remove photo"
+                                                        style={{
+                                                            position: "absolute",
+                                                            top: "3px",
+                                                            right: "3px",
+                                                            background: "rgba(0,0,0,0.75)",
+                                                            color: "#f87171",
+                                                            border: "none",
+                                                            borderRadius: "50%",
+                                                            width: "20px",
+                                                            height: "20px",
+                                                            fontSize: "11px",
+                                                            cursor: "pointer",
+                                                            display: "flex",
+                                                            alignItems: "center",
+                                                            justifyContent: "center",
+                                                            lineHeight: 1
+                                                        }}
+                                                    >
+                                                        ✕
+                                                    </button>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
 
                             </div>
 

@@ -1,10 +1,12 @@
 import React, { useState } from "react";
-import { useSignIn } from "@clerk/clerk-react";
+import { useSignIn } from "@clerk/react/legacy";
+import { useClerk } from "@clerk/react";
 
 export default function SignIn({ onNavigate }) {
   let isLoaded = true;
   let signIn = null;
   let setActive = null;
+  let clerk = null;
 
   try {
     const res = useSignIn();
@@ -13,6 +15,12 @@ export default function SignIn({ onNavigate }) {
     setActive = res?.setActive ?? null;
   } catch (err) {
     console.warn("Clerk useSignIn fallback active:", err);
+  }
+
+  try {
+    clerk = useClerk();
+  } catch (err) {
+    // Optional fallback
   }
 
   const [email, setEmail] = useState("");
@@ -29,9 +37,11 @@ export default function SignIn({ onNavigate }) {
       return;
     }
 
-    if (!signIn) {
-      // Demo mode bypass
-      onNavigate("dashboard");
+    const activeSignIn = signIn || clerk?.client?.signIn;
+    const activeSetActive = setActive || clerk?.setActive;
+
+    if (!activeSignIn) {
+      setErrorMsg("Authentication service is temporarily unavailable. Please try again later.");
       return;
     }
 
@@ -39,18 +49,50 @@ export default function SignIn({ onNavigate }) {
     setErrorMsg("");
 
     try {
-      const result = await signIn.create({
-        identifier: email,
-        password,
-      });
+      if (typeof activeSignIn.create === "function") {
+        const result = await activeSignIn.create({
+          identifier: email,
+          password,
+        });
 
-      if (result.status === "complete") {
-        await setActive({ session: result.createdSessionId });
-        onNavigate("dashboard");
-      } else {
-        console.log("Status incomplete:", result);
-        setErrorMsg("Authentication requirements incomplete. Please check your account settings.");
+        if (result.status === "complete") {
+          if (activeSetActive) {
+            await activeSetActive({ session: result.createdSessionId });
+          }
+          onNavigate("dashboard");
+        } else {
+          console.log("Status incomplete:", result);
+          setErrorMsg("Authentication requirements incomplete. Please check your account settings.");
+        }
+        return;
       }
+
+      if (typeof activeSignIn.password === "function") {
+        const { error } = await activeSignIn.password({
+          identifier: email,
+          password,
+        });
+
+        if (error) {
+          setErrorMsg(error.message || "Invalid email or password.");
+          return;
+        }
+
+        if (activeSignIn.status === "complete") {
+          if (typeof activeSignIn.finalize === "function") {
+            await activeSignIn.finalize({
+              navigate: () => onNavigate("dashboard"),
+            });
+          } else {
+            onNavigate("dashboard");
+          }
+        } else {
+          setErrorMsg(`Sign-in status: ${activeSignIn.status}`);
+        }
+        return;
+      }
+
+      setErrorMsg("Unable to sign in. Please check your credentials.");
     } catch (err) {
       console.error(err);
       setErrorMsg(err.errors?.[0]?.longMessage || err.message || "Invalid email or password.");
@@ -60,20 +102,41 @@ export default function SignIn({ onNavigate }) {
   };
 
   const handleGoogleSignIn = async () => {
-    if (!signIn) {
-      onNavigate("dashboard");
-      return;
-    }
     setIsLoading(true);
     setErrorMsg("");
     try {
-      await signIn.authenticateWithRedirect({
-        strategy: "oauth_google",
-        redirectUrl: `${window.location.origin}/sso-callback`,
-        redirectUrlComplete: window.location.origin,
-      });
+      const activeSignIn = signIn || clerk?.client?.signIn;
+
+      if (activeSignIn && typeof activeSignIn.authenticateWithRedirect === "function") {
+        await activeSignIn.authenticateWithRedirect({
+          strategy: "oauth_google",
+          redirectUrl: `${window.location.origin}/sso-callback`,
+          redirectUrlComplete: window.location.origin,
+        });
+        return;
+      }
+
+      if (clerk && typeof clerk.authenticateWithRedirect === "function") {
+        await clerk.authenticateWithRedirect({
+          strategy: "oauth_google",
+          redirectUrl: `${window.location.origin}/sso-callback`,
+          redirectUrlComplete: window.location.origin,
+        });
+        return;
+      }
+
+      if (activeSignIn && typeof activeSignIn.sso === "function") {
+        await activeSignIn.sso({
+          strategy: "oauth_google",
+          redirectUrl: window.location.origin,
+          redirectCallbackUrl: `${window.location.origin}/sso-callback`,
+        });
+        return;
+      }
+
+      setErrorMsg("Unable to sign in. Please check your credentials.");
     } catch (err) {
-      console.error(err);
+      console.error("Google sign-in error:", err);
       setErrorMsg(err.errors?.[0]?.longMessage || err.message || "Could not sign in with Google.");
       setIsLoading(false);
     }
@@ -165,16 +228,6 @@ export default function SignIn({ onNavigate }) {
           <span style={{ fontSize: "16px" }}>🌐</span> Continue with Google
         </button>
 
-        <button
-          type="button"
-          className="auth-oauth-btn"
-          style={{ marginTop: "10px", background: "rgba(212, 247, 114, 0.12)", borderColor: "rgba(212, 247, 114, 0.3)", color: "#d4f772" }}
-          onClick={() => onNavigate("dashboard")}
-        >
-          🚀 Explore App in Demo Mode
-        </button>
-
-
         <div className="auth-footer">
           Don't have an account?{" "}
           <a
@@ -186,6 +239,20 @@ export default function SignIn({ onNavigate }) {
             }}
           >
             Create account
+          </a>
+        </div>
+
+        <div style={{ marginTop: "14px", textAlign: "center" }}>
+          <a
+            href="#home"
+            className="auth-link"
+            style={{ fontSize: "12px", color: "#a0b8a9" }}
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate("landing");
+            }}
+          >
+            ← Back to Home
           </a>
         </div>
       </div>

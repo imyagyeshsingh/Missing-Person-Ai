@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from app.services.auth import get_current_user
+from app.services.auth import get_current_user, get_optional_user, require_authorized_user
 from datetime import datetime
 from typing import Optional
 
@@ -22,6 +22,7 @@ from app.database import get_db
 
 from app.models.case import (
     MissingPersonCase,
+    CCTVAnalysis,
 )
 
 from app.services.reference_service import (
@@ -146,7 +147,7 @@ def create_case(
 @router.get("")
 def get_cases(
     db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user),
+    current_user: Optional[dict] = Depends(get_optional_user),
 ):
     """
     Return all missing-person cases
@@ -260,7 +261,7 @@ def get_case(
     case_id: int,
 
     db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user),
+    current_user: Optional[dict] = Depends(get_optional_user),
 ):
     """
     Return one case from SQLite.
@@ -373,7 +374,7 @@ def get_reference_image(
     case_id: int,
     filename: str,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user),
+    current_user: Optional[dict] = Depends(get_optional_user),
 ):
     """
     Return an actual reference image belonging
@@ -816,4 +817,79 @@ async def upload_reference_images(
                     "failed_images"
                 ],
         },
+    }
+
+
+# =========================================================
+# RBAC PROTECTED: INVESTIGATION INTELLIGENCE REPORT
+# =========================================================
+
+@router.get("/{case_id}/report")
+def get_case_report(
+    case_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(require_authorized_user),
+):
+    """
+    Generate and return a formal investigative intelligence report
+    for a missing person case.
+    RBAC Protected: Restricted to Authorized Personnel.
+    """
+    case = db.query(MissingPersonCase).filter(MissingPersonCase.id == case_id).first()
+    if case is None:
+        raise HTTPException(status_code=404, detail="Case not found")
+
+    analyses = (
+        db.query(CCTVAnalysis)
+        .filter(CCTVAnalysis.case_id == case_id)
+        .order_by(CCTVAnalysis.created_at.desc())
+        .all()
+    )
+
+    total_analyses = len(analyses)
+    total_sightings = sum(a.confirmed_sightings or 0 for a in analyses)
+    total_matches = sum(a.potential_matches or 0 for a in analyses)
+    highest_confidence = max((a.best_similarity or 0.0 for a in analyses), default=0.0)
+
+    # Reference profile check
+    reference_directory = Path("data") / "missing_persons" / str(case_id) / "references"
+    ref_images_count = len(list(reference_directory.glob("*.*"))) if reference_directory.exists() else 0
+
+    return {
+        "success": True,
+        "report_id": f"IR-{case_id:04d}-{datetime.utcnow().strftime('%Y%m%d%H%M')}",
+        "generated_at": datetime.utcnow().isoformat(),
+        "classification": "CONFIDENTIAL // LAW ENFORCEMENT & INVESTIGATOR USE ONLY",
+        "officer": current_user.get("email") or current_user.get("sub") or "Authorized Investigator",
+        "clearance_level": "LEVEL 2 - INVESTIGATOR",
+        "case": {
+            "id": case.id,
+            "name": case.name,
+            "age": case.age,
+            "gender": case.gender,
+            "last_seen_location": case.last_seen_location,
+            "last_seen_date": case.last_seen_date,
+            "description": case.description,
+            "created_at": case.created_at.isoformat() if case.created_at else None,
+            "reference_images_count": ref_images_count,
+        },
+        "intelligence_metrics": {
+            "total_cctv_feeds_analyzed": total_analyses,
+            "total_confirmed_sightings": total_sightings,
+            "total_potential_face_matches": total_matches,
+            "highest_similarity_confidence": round(highest_confidence, 4),
+            "investigation_status": "HIGH CONFIDENCE SIGHTINGS" if total_sightings > 0 else ("AI PROFILE READY" if ref_images_count > 0 else "PENDING REFERENCES"),
+        },
+        "cctv_analyses": [
+            {
+                "analysis_id": a.analysis_id,
+                "video_id": a.video_id,
+                "status": a.status,
+                "confirmed_sightings": a.confirmed_sightings,
+                "potential_matches": a.potential_matches,
+                "best_similarity": a.best_similarity,
+                "created_at": a.created_at.isoformat() if a.created_at else None,
+            }
+            for a in analyses
+        ]
     }

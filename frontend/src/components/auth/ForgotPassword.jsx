@@ -1,8 +1,27 @@
 import React, { useState } from "react";
-import { useSignIn } from "@clerk/clerk-react";
+import { useSignIn } from "@clerk/react/legacy";
+import { useClerk } from "@clerk/react";
 
 export default function ForgotPassword({ onNavigate }) {
-  const { isLoaded, signIn, setActive } = useSignIn();
+  let isLoaded = true;
+  let signIn = null;
+  let setActive = null;
+  let clerk = null;
+
+  try {
+    const res = useSignIn();
+    isLoaded = res?.isLoaded ?? true;
+    signIn = res?.signIn ?? null;
+    setActive = res?.setActive ?? null;
+  } catch (err) {
+    console.warn("Clerk useSignIn fallback active in ForgotPassword:", err);
+  }
+
+  try {
+    clerk = useClerk();
+  } catch (err) {
+    // Optional fallback
+  }
   const [email, setEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [infoMsg, setInfoMsg] = useState("");
@@ -16,7 +35,11 @@ export default function ForgotPassword({ onNavigate }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!isLoaded) return;
+    const activeSignIn = signIn || clerk?.client?.signIn;
+    if (!activeSignIn) {
+      setErrorMsg("Clerk authentication is not configured. Please set a valid VITE_CLERK_PUBLISHABLE_KEY in frontend/.env.local");
+      return;
+    }
     if (!email) {
       setErrorMsg("Please enter your email address.");
       return;
@@ -27,7 +50,7 @@ export default function ForgotPassword({ onNavigate }) {
     setInfoMsg("");
 
     try {
-      await signIn.create({
+      await activeSignIn.create({
         strategy: "reset_password_email_code",
         identifier: email,
       });
@@ -43,7 +66,9 @@ export default function ForgotPassword({ onNavigate }) {
 
   const handleResetSubmit = async (e) => {
     e.preventDefault();
-    if (!isLoaded) return;
+    const activeSignIn = signIn || clerk?.client?.signIn;
+    const activeSetActive = setActive || clerk?.setActive;
+
     if (!code || !newPassword) {
       setErrorMsg("Please enter the verification code and your new password.");
       return;
@@ -57,16 +82,21 @@ export default function ForgotPassword({ onNavigate }) {
     setErrorMsg("");
 
     try {
-      const result = await signIn.attemptFirstFactor({
-        strategy: "reset_password_email_code",
-        code,
-        password: newPassword,
-      });
+      if (activeSignIn && typeof activeSignIn.attemptFirstFactor === "function") {
+        const result = await activeSignIn.attemptFirstFactor({
+          strategy: "reset_password_email_code",
+          code,
+          password: newPassword,
+        });
 
-      if (result.status === "complete") {
-        await setActive({ session: result.createdSessionId });
-      } else {
-        setErrorMsg("Failed to reset password. Please verify the code and details.");
+        if (result.status === "complete") {
+          if (activeSetActive) {
+            await activeSetActive({ session: result.createdSessionId });
+          }
+          onNavigate("dashboard");
+        } else {
+          setErrorMsg("Failed to reset password. Please verify the code and details.");
+        }
       }
     } catch (err) {
       console.error(err);

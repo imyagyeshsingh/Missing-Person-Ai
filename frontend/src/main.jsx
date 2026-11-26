@@ -1,10 +1,12 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { ClerkProvider } from "@clerk/clerk-react";
+import { ClerkProvider } from "@clerk/react";
 
 import App from "./App.jsx";
 
-const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
+const PUBLISHABLE_KEY =
+  import.meta.env.VITE_CLERK_PUBLISHABLE_KEY ||
+  import.meta.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -58,7 +60,7 @@ class ErrorBoundary extends React.Component {
             }}>AI</div>
             <h2 style={{ fontSize: "22px", marginBottom: "10px", fontFamily: "Lora, serif" }}>Application Recovered</h2>
             <p style={{ fontSize: "14px", color: "#a0b8a9", lineHeight: "1.6", marginBottom: "24px" }}>
-              An unexpected issue occurred. Click below to return to the landing page or launch the app in Demo Mode.
+              An unexpected issue occurred. Click below to return to the landing page.
             </p>
             <div style={{ display: "flex", gap: "12px", justifyContent: "center" }}>
               <button

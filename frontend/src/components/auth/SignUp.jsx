@@ -1,8 +1,28 @@
 import React, { useState } from "react";
-import { useSignUp } from "@clerk/clerk-react";
+import { useSignUp } from "@clerk/react/legacy";
+import { useClerk } from "@clerk/react";
 
 export default function SignUp({ onNavigate }) {
-  const { isLoaded, signUp, setActive } = useSignUp();
+  let isLoaded = true;
+  let signUp = null;
+  let setActive = null;
+  let clerk = null;
+
+  try {
+    const res = useSignUp();
+    isLoaded = res?.isLoaded ?? true;
+    signUp = res?.signUp ?? null;
+    setActive = res?.setActive ?? null;
+  } catch (err) {
+    console.warn("Clerk useSignUp fallback active:", err);
+  }
+
+  try {
+    clerk = useClerk();
+  } catch (err) {
+    // Optional fallback
+  }
+
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -16,13 +36,18 @@ export default function SignUp({ onNavigate }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!isLoaded) return;
     if (!name || !email || !password) {
       setErrorMsg("Please fill in all fields.");
       return;
     }
     if (password.length < 8) {
       setErrorMsg("Password must be at least 8 characters long.");
+      return;
+    }
+
+    const activeSignUp = signUp || clerk?.client?.signUp;
+    if (!activeSignUp) {
+      setErrorMsg("Clerk authentication is not configured. Please set a valid VITE_CLERK_PUBLISHABLE_KEY in frontend/.env.local");
       return;
     }
 
@@ -35,16 +60,23 @@ export default function SignUp({ onNavigate }) {
       const firstName = nameParts[0] || "";
       const lastName = nameParts.slice(1).join(" ") || "";
 
-      await signUp.create({
-        emailAddress: email,
-        password,
-        firstName,
-        lastName,
-      });
+      if (typeof activeSignUp.create === "function") {
+        await activeSignUp.create({
+          emailAddress: email,
+          password,
+          firstName,
+          lastName,
+        });
 
-      // Send email verification code
-      await signUp.prepareEmailAddressVerification({ strategy: "email_code" });
-      setVerifying(true);
+        // Send email verification code
+        if (typeof activeSignUp.prepareEmailAddressVerification === "function") {
+          await activeSignUp.prepareEmailAddressVerification({ strategy: "email_code" });
+        }
+        setVerifying(true);
+        return;
+      }
+
+      setErrorMsg("Registration method unavailable. Please sign in with Google or try again.");
     } catch (err) {
       console.error(err);
       setErrorMsg(err.errors?.[0]?.longMessage || err.message || "Failed to create account.");
@@ -55,25 +87,32 @@ export default function SignUp({ onNavigate }) {
 
   const handleVerify = async (e) => {
     e.preventDefault();
-    if (!isLoaded) return;
     if (!code) {
       setErrorMsg("Please enter the verification code.");
       return;
     }
 
+    const activeSignUp = signUp || clerk?.client?.signUp;
+    const activeSetActive = setActive || clerk?.setActive;
+
     setIsLoading(true);
     setErrorMsg("");
 
     try {
-      const completeSignUp = await signUp.attemptEmailAddressVerification({
-        code,
-      });
+      if (activeSignUp && typeof activeSignUp.attemptEmailAddressVerification === "function") {
+        const completeSignUp = await activeSignUp.attemptEmailAddressVerification({
+          code,
+        });
 
-      if (completeSignUp.status === "complete") {
-        await setActive({ session: completeSignUp.createdSessionId });
-      } else {
-        console.log(completeSignUp);
-        setErrorMsg("Verification incomplete. Please try again.");
+        if (completeSignUp.status === "complete") {
+          if (activeSetActive) {
+            await activeSetActive({ session: completeSignUp.createdSessionId });
+          }
+          onNavigate("dashboard");
+        } else {
+          console.log(completeSignUp);
+          setErrorMsg("Verification incomplete. Please try again.");
+        }
       }
     } catch (err) {
       console.error(err);
@@ -84,15 +123,40 @@ export default function SignUp({ onNavigate }) {
   };
 
   const handleGoogleSignUp = async () => {
-    if (!isLoaded) return;
     setIsLoading(true);
     setErrorMsg("");
     try {
-      await signUp.authenticateWithRedirect({
-        strategy: "oauth_google",
-        redirectUrl: `${window.location.origin}/sso-callback`,
-        redirectUrlComplete: window.location.origin,
-      });
+      const activeSignUp = signUp || clerk?.client?.signUp;
+
+      if (activeSignUp && typeof activeSignUp.authenticateWithRedirect === "function") {
+        await activeSignUp.authenticateWithRedirect({
+          strategy: "oauth_google",
+          redirectUrl: `${window.location.origin}/sso-callback`,
+          redirectUrlComplete: window.location.origin,
+        });
+        return;
+      }
+
+      if (clerk && typeof clerk.authenticateWithRedirect === "function") {
+        await clerk.authenticateWithRedirect({
+          strategy: "oauth_google",
+          redirectUrl: `${window.location.origin}/sso-callback`,
+          redirectUrlComplete: window.location.origin,
+        });
+        return;
+      }
+
+      if (activeSignUp && typeof activeSignUp.sso === "function") {
+        await activeSignUp.sso({
+          strategy: "oauth_google",
+          redirectUrl: window.location.origin,
+          redirectCallbackUrl: `${window.location.origin}/sso-callback`,
+        });
+        return;
+      }
+
+      setErrorMsg("Clerk authentication is not configured. Please set a valid VITE_CLERK_PUBLISHABLE_KEY in frontend/.env.local");
+      setIsLoading(false);
     } catch (err) {
       console.error(err);
       setErrorMsg(err.errors?.[0]?.longMessage || err.message || "Could not sign up with Google.");
@@ -244,6 +308,20 @@ export default function SignUp({ onNavigate }) {
             }}
           >
             Sign In
+          </a>
+        </div>
+
+        <div style={{ marginTop: "14px", textAlign: "center" }}>
+          <a
+            href="#home"
+            className="auth-link"
+            style={{ fontSize: "12px", color: "#a0b8a9" }}
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate("landing");
+            }}
+          >
+            ← Back to Home
           </a>
         </div>
       </div>

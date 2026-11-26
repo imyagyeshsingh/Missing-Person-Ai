@@ -8,3 +8,5 @@ numpy
 python-multipart
 insightface
 clerk_backend_api
+python-dotenv
+

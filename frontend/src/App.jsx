@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
-import { useUser, useClerk, useAuth, AuthenticateWithRedirectCallback } from "@clerk/clerk-react";
+import { useUser, useClerk, useAuth, AuthenticateWithRedirectCallback } from "@clerk/react";
 
 import Cases from "./cases.jsx";
 import CaseDetails from "./CaseDetails.jsx";
+import Reports from "./Reports.jsx";
 import SignIn from "./components/auth/SignIn.jsx";
 import SignUp from "./components/auth/SignUp.jsx";
 import ForgotPassword from "./components/auth/ForgotPassword.jsx";
 import LogoutModal from "./components/auth/LogoutModal.jsx";
+import InvestigatorKeyModal from "./components/auth/InvestigatorKeyModal.jsx";
 import LandingPage from "./components/LandingPage.jsx";
 
 
@@ -14,8 +16,12 @@ import {
   getCaseAnalyses,
   getAnalysis,
   getSightings,
+  getMatches,
   uploadCCTV,
   getEvidenceImageUrl,
+  setAuthTokenGetter,
+  setUserRoleGetter,
+  setInvestigatorKeyGetter,
 } from "./api";
 
 import "./index.css";
@@ -28,22 +34,61 @@ function App() {
   // ======================================================
 
   let isLoaded = true;
-  let isSignedIn = true;
+  let isSignedIn = false;
   let clerkUser = null;
   let signOut = async () => {};
+  let getToken = null;
 
   try {
     const userRes = useUser();
-    isLoaded = userRes?.isLoaded ?? true;
-    isSignedIn = userRes?.isSignedIn ?? true;
+    isLoaded = userRes?.isLoaded ?? false;
+    isSignedIn = userRes?.isSignedIn ?? false;
     clerkUser = userRes?.user ?? null;
     const clerkRes = useClerk();
     if (clerkRes?.signOut) {
       signOut = clerkRes.signOut;
     }
+    const authRes = useAuth();
+    if (authRes?.getToken) {
+      getToken = authRes.getToken;
+    }
   } catch (err) {
     // ClerkProvider not mounted, fallback gracefully
+    isLoaded = true;
+    isSignedIn = false;
   }
+
+  // Investigator Secret Key & Clearance State
+  const [investigatorKey, setInvestigatorKey] = useState(() => {
+    return sessionStorage.getItem("missing_person_investigator_key") || "";
+  });
+
+  const [userRole, setUserRole] = useState(() => {
+    const key = sessionStorage.getItem("missing_person_investigator_key");
+    return key ? "investigator" : "viewer";
+  });
+
+  const [showKeyModal, setShowKeyModal] = useState(false);
+
+  // Automatically wire Clerk token getter to API client
+  useEffect(() => {
+    if (getToken) {
+      setAuthTokenGetter(getToken);
+    }
+  }, [getToken]);
+
+  // Sync role and investigator key to API client and storage
+  useEffect(() => {
+    setInvestigatorKeyGetter(() => investigatorKey);
+    setUserRoleGetter(() => (investigatorKey ? "investigator" : "viewer"));
+    if (investigatorKey) {
+      sessionStorage.setItem("missing_person_investigator_key", investigatorKey);
+      setUserRole("investigator");
+    } else {
+      sessionStorage.removeItem("missing_person_investigator_key");
+      setUserRole("viewer");
+    }
+  }, [investigatorKey]);
 
 
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
@@ -52,11 +97,6 @@ function App() {
 
   const [currentPage, setCurrentPage] =
     useState("landing");
-
-<<<<<<< HEAD
-=======
-
->>>>>>> teammate-auth
 
   const [activeCaseId, setActiveCaseId] =
     useState(null);
@@ -100,6 +140,15 @@ function App() {
 
   const [sightings, setSightings] =
     useState([]);
+
+  const [matches, setMatches] =
+    useState([]);
+
+  const [selectedMatchModal, setSelectedMatchModal] =
+    useState(null);
+
+  const [matchConfidenceFilter, setMatchConfidenceFilter] =
+    useState("all");
 
   const [loading, setLoading] =
     useState(false);
@@ -181,6 +230,7 @@ function App() {
       const [
         analysisData,
         sightingsData,
+        matchesData,
       ] = await Promise.all([
 
         getAnalysis(
@@ -189,6 +239,11 @@ function App() {
         ),
 
         getSightings(
+          caseId,
+          analysisId
+        ),
+
+        getMatches(
           caseId,
           analysisId
         ),
@@ -206,6 +261,14 @@ function App() {
           sightingsData?.confirmed_sightings
         )
           ? sightingsData.confirmed_sightings
+          : []
+      );
+
+      setMatches(
+        Array.isArray(
+          matchesData?.potential_matches
+        )
+          ? matchesData.potential_matches
           : []
       );
 
@@ -290,6 +353,7 @@ function App() {
     setSelectedAnalysis(null);
 
     setSightings([]);
+    setMatches([]);
 
     setAnalyses([]);
 
@@ -320,6 +384,7 @@ function App() {
     setSelectedAnalysis(null);
 
     setSightings([]);
+    setMatches([]);
 
     setError("");
 
@@ -376,6 +441,7 @@ function App() {
     setSelectedAnalysis(null);
 
     setSightings([]);
+    setMatches([]);
 
     setAnalyses([]);
 
@@ -790,13 +856,17 @@ function App() {
 
           <button
             type="button"
-            className="nav-item"
+            className={
+              "nav-item " +
+              (
+                currentPage === "reports"
+                ? "active"
+                : ""
+              )
+            }
             onClick={() => {
-
-              setError(
-                "Reports module is coming next."
-              );
-
+              setCurrentPage("reports");
+              setError("");
             }}
           >
 
@@ -953,6 +1023,61 @@ function App() {
 
             <span />
 
+          </div>
+
+          {/* RBAC Clearance Level Badge & Secret Key Login */}
+          <div style={{ display: "flex", alignItems: "center" }}>
+            {userRole === "investigator" ? (
+              <button
+                type="button"
+                title="Click to lock session and revoke Investigator clearance"
+                onClick={() => {
+                  if (window.confirm("Lock session and revoke Investigator clearance? You will return to Public Viewer mode.")) {
+                    setInvestigatorKey("");
+                  }
+                }}
+                style={{
+                  background: "rgba(212, 247, 114, 0.15)",
+                  border: "1px solid rgba(212, 247, 114, 0.45)",
+                  color: "#d4f772",
+                  borderRadius: "20px",
+                  padding: "6px 14px",
+                  fontSize: "12px",
+                  fontWeight: "700",
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  transition: "all 0.2s ease"
+                }}
+              >
+                <span>🛡️ Clearance: Investigator (Active)</span>
+                <span style={{ fontSize: "10px", opacity: 0.85, textDecoration: "underline" }}>[Lock]</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                title="Enter investigator secret key to unlock clearance"
+                onClick={() => setShowKeyModal(true)}
+                style={{
+                  background: "rgba(239, 68, 68, 0.16)",
+                  border: "1px solid rgba(239, 68, 68, 0.5)",
+                  color: "#fca5a5",
+                  borderRadius: "20px",
+                  padding: "6px 14px",
+                  fontSize: "12px",
+                  fontWeight: "700",
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  transition: "all 0.2s ease"
+                }}
+              >
+                <span>👤 Role: Public Viewer</span>
+                <span style={{ fontSize: "10px", opacity: 0.9, textDecoration: "underline" }}>[Enter Secret Key]</span>
+              </button>
+            )}
           </div>
 
           {clerkUser ? (
@@ -1283,10 +1408,176 @@ function App() {
 
 
   // ======================================================
+  // RBAC ACCESS RESTRICTED SCREEN
+  // ======================================================
+
+  function renderAccessRestricted(moduleName = "AI CCTV Analysis & Reports") {
+    return (
+      <div style={{
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        minHeight: "60vh",
+        textAlign: "center",
+        padding: "40px 24px",
+        background: "rgba(11, 30, 20, 0.75)",
+        borderRadius: "16px",
+        border: "1px solid rgba(239, 68, 68, 0.35)",
+        boxShadow: "0 16px 40px rgba(0, 0, 0, 0.4)",
+        maxWidth: "720px",
+        margin: "30px auto"
+      }}>
+        <div style={{
+          width: "64px",
+          height: "64px",
+          borderRadius: "50%",
+          background: "rgba(239, 68, 68, 0.15)",
+          border: "2px solid rgba(239, 68, 68, 0.4)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          fontSize: "28px",
+          marginBottom: "18px"
+        }}>
+          🔒
+        </div>
+
+        <div style={{
+          color: "#f87171",
+          fontSize: "12px",
+          fontWeight: "800",
+          letterSpacing: "1.5px",
+          textTransform: "uppercase",
+          marginBottom: "10px"
+        }}>
+          RBAC Security Policy • Clearance Required
+        </div>
+
+        <h2 style={{
+          color: "#ffffff",
+          fontSize: "24px",
+          fontFamily: "Lora, serif",
+          marginBottom: "12px"
+        }}>
+          Access Restricted: {moduleName}
+        </h2>
+
+        <p style={{
+          color: "#a0b8a9",
+          fontSize: "14px",
+          lineHeight: "1.6",
+          maxWidth: "540px",
+          marginBottom: "24px"
+        }}>
+          Under system Role-Based Access Control (RBAC), biometric face matching, live CCTV surveillance processing, and intelligence investigation reports are restricted strictly to authorized Law Enforcement and certified Investigative Officers.
+        </p>
+
+        <div style={{
+          background: "rgba(239, 68, 68, 0.08)",
+          border: "1px solid rgba(239, 68, 68, 0.25)",
+          borderRadius: "10px",
+          padding: "12px 20px",
+          marginBottom: "24px",
+          display: "flex",
+          gap: "16px",
+          justifyContent: "center",
+          fontSize: "13px",
+          flexWrap: "wrap"
+        }}>
+          <div>
+            <span style={{ color: "#a0b8a9" }}>Your Current Role: </span>
+            <strong style={{ color: "#fca5a5" }}>PUBLIC VIEWER (LEVEL 0)</strong>
+          </div>
+          <div style={{ color: "#ffffff", opacity: 0.3 }}>|</div>
+          <div>
+            <span style={{ color: "#a0b8a9" }}>Required Clearance: </span>
+            <strong style={{ color: "#d4f772" }}>INVESTIGATOR / ADMIN (LEVEL 2)</strong>
+          </div>
+        </div>
+
+        <div style={{ display: "flex", gap: "12px", flexWrap: "wrap", justifyContent: "center" }}>
+          <button
+            type="button"
+            onClick={() => setShowKeyModal(true)}
+            style={{
+              background: "#d4f772",
+              color: "#0b1e14",
+              border: "none",
+              padding: "12px 22px",
+              borderRadius: "8px",
+              fontWeight: "700",
+              cursor: "pointer",
+              fontSize: "13px"
+            }}
+          >
+            🛡️ Enter Investigator Secret Key
+          </button>
+          <button
+            type="button"
+            onClick={() => handleOpenCases()}
+            style={{
+              background: "transparent",
+              color: "#a0b8a9",
+              border: "1px solid rgba(160, 184, 169, 0.3)",
+              padding: "12px 18px",
+              borderRadius: "8px",
+              fontWeight: "600",
+              cursor: "pointer",
+              fontSize: "13px"
+            }}
+          >
+            View Public Missing Persons
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // ======================================================
+  // REPORTS PAGE (RBAC PROTECTED)
+  // ======================================================
+
+  function renderReportsPage() {
+    if (userRole !== "investigator") {
+      return (
+        <>
+          {renderHeader()}
+          <div className="content">
+            {renderAccessRestricted("Forensic Intelligence Reports")}
+          </div>
+        </>
+      );
+    }
+
+    return (
+      <>
+        {renderHeader()}
+        <div className="content">
+          <Reports
+            onOpenCase={handleOpenCase}
+            onOpenCCTV={handleOpenCCTV}
+          />
+        </div>
+      </>
+    );
+  }
+
+  // ======================================================
   // DASHBOARD PAGE
   // ======================================================
 
   function renderDashboardPage() {
+    if (userRole !== "investigator") {
+      return (
+        <>
+          {renderHeader()}
+          <div className="content">
+            {renderAccessRestricted("AI CCTV Analysis Engine")}
+          </div>
+        </>
+      );
+    }
 
     return (
 
@@ -2018,9 +2309,14 @@ function App() {
                   {sightings.map(
                     (sighting) => {
 
+                      const activeAnalysisCaseId =
+                        selectedAnalysis?.analysis?.case_id ||
+                        selectedAnalysis?.case_id ||
+                        caseId;
+
                       const imageUrl =
                         getEvidenceImageUrl(
-                          caseId,
+                          activeAnalysisCaseId,
                           selectedAnalysis
                             ?.analysis
                             ?.analysis_id,
@@ -2173,6 +2469,108 @@ function App() {
 
               )}
 
+              {/* =================================================
+                  ALL DETECTED MATCHES IN VIDEO
+              ================================================= */}
+              {matches && matches.length > 0 && (
+                <div className="matches-section">
+                  <div className="matches-section-header">
+                    <div>
+                      <div className="card-label">VIDEO SURVEILLANCE MATCHES</div>
+                      <h2>Detected Matches in Video ({matches.length})</h2>
+                      <p style={{ color: "#a0b8a9", fontSize: "13px", margin: "4px 0 0" }}>
+                        All surveillance video frames where face detection matched the missing person reference profile.
+                      </p>
+                    </div>
+
+                    <div className="matches-filter-bar">
+                      <button
+                        type="button"
+                        className={`matches-filter-btn ${matchConfidenceFilter === "all" ? "active" : ""}`}
+                        onClick={() => setMatchConfidenceFilter("all")}
+                      >
+                        All ({matches.length})
+                      </button>
+                      <button
+                        type="button"
+                        className={`matches-filter-btn ${matchConfidenceFilter === "high" ? "active" : ""}`}
+                        onClick={() => setMatchConfidenceFilter("high")}
+                      >
+                        High Confidence &gt; 70% ({matches.filter(m => (m.similarity || 0) >= 0.7).length})
+                      </button>
+                      <button
+                        type="button"
+                        className={`matches-filter-btn ${matchConfidenceFilter === "best" ? "active" : ""}`}
+                        onClick={() => setMatchConfidenceFilter("best")}
+                      >
+                        Top &gt; 75% ({matches.filter(m => (m.similarity || 0) >= 0.75).length})
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="matches-grid">
+                    {(matchConfidenceFilter === "high"
+                      ? matches.filter(m => (m.similarity || 0) >= 0.7)
+                      : matchConfidenceFilter === "best"
+                      ? matches.filter(m => (m.similarity || 0) >= 0.75)
+                      : matches
+                    ).map((match, idx) => {
+                      const activeAnalysisCaseId =
+                        selectedAnalysis?.analysis?.case_id ||
+                        selectedAnalysis?.case_id ||
+                        caseId;
+
+                      const matchImgUrl = getEvidenceImageUrl(
+                        activeAnalysisCaseId,
+                        selectedAnalysis?.analysis?.analysis_id,
+                        match.evidence_image
+                      );
+
+                      return (
+                        <div
+                          key={match.evidence_image || idx}
+                          className="match-card"
+                          onClick={() => setSelectedMatchModal({ ...match, imageUrl: matchImgUrl })}
+                        >
+                          <div className="match-card-thumb">
+                            <img
+                              src={matchImgUrl}
+                              alt={`Match frame ${match.frame}`}
+                              loading="lazy"
+                              onError={(e) => {
+                                console.warn("Failed to load match thumbnail:", matchImgUrl);
+                              }}
+                            />
+                            <div className="match-card-similarity">
+                              {percentage(match.similarity)}
+                            </div>
+                          </div>
+
+                          <div className="match-card-info">
+                            <div className="match-card-row">
+                              <span>Timestamp:</span>
+                              <strong>{formatTimestamp(match.timestamp)}</strong>
+                            </div>
+                            <div className="match-card-row">
+                              <span>Frame:</span>
+                              <strong>#{match.frame}</strong>
+                            </div>
+                            {match.bounding_box && (
+                              <div className="match-card-row">
+                                <span>Box:</span>
+                                <strong style={{ fontSize: "11px", color: "#a0b8a9" }}>
+                                  {match.bounding_box.width}×{match.bounding_box.height} px
+                                </strong>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
             </section>
 
           )}
@@ -2189,8 +2587,6 @@ function App() {
   // MAIN RENDER
   // ======================================================
 
-<<<<<<< HEAD
-=======
   // Handle SSO callback page (Google OAuth redirect)
   if (currentPage === "sso-callback" || window.location.pathname === "/sso-callback") {
 
@@ -2215,7 +2611,7 @@ function App() {
           fontSize: "18px", fontWeight: "800"
         }}>AI</div>
         <p style={{ color: "#a0b8a9", fontSize: "14px" }}>Completing Google sign-in...</p>
-        <AuthenticateWithRedirectCallback />
+        <AuthenticateWithRedirectCallback signInForceRedirectUrl="/" signUpForceRedirectUrl="/" />
       </div>
     );
   }
@@ -2223,9 +2619,30 @@ function App() {
   if (currentPage === "landing") {
     return (
       <LandingPage
-        onLaunchApp={() => handleOpenCCTV()}
-        onOpenCases={() => handleOpenCases()}
-        onOpenDashboard={() => handleOpenDashboard()}
+        isSignedIn={isSignedIn}
+        user={clerkUser}
+        onLaunchApp={() => {
+          if (!isSignedIn) {
+            setCurrentPage("signin");
+          } else {
+            handleOpenDashboard();
+          }
+        }}
+        onOpenCases={() => {
+          if (!isSignedIn) {
+            setCurrentPage("signin");
+          } else {
+            handleOpenCases();
+          }
+        }}
+        onOpenDashboard={() => {
+          if (!isSignedIn) {
+            setCurrentPage("signin");
+          } else {
+            handleOpenDashboard();
+          }
+        }}
+        onSignIn={() => setCurrentPage("signin")}
       />
     );
   }
@@ -2277,6 +2694,10 @@ function App() {
 
             renderCaseDetailsPage()
 
+          ) : currentPage === "reports" ? (
+
+            renderReportsPage()
+
           ) : (
 
             renderDashboardPage()
@@ -2314,6 +2735,121 @@ function App() {
           }
         }}
       />
+
+      <InvestigatorKeyModal
+        isOpen={showKeyModal}
+        onClose={() => setShowKeyModal(false)}
+        onSuccess={(key) => {
+          setInvestigatorKey(key);
+        }}
+      />
+
+      {/* MATCH DETAIL PREVIEW MODAL */}
+      {selectedMatchModal && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: "rgba(0, 0, 0, 0.85)",
+            backdropFilter: "blur(8px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+            padding: "20px"
+          }}
+          onClick={() => setSelectedMatchModal(null)}
+        >
+          <div
+            style={{
+              background: "#173d2a",
+              border: "1px solid rgba(212, 247, 114, 0.4)",
+              borderRadius: "14px",
+              padding: "24px",
+              maxWidth: "700px",
+              width: "100%",
+              boxShadow: "0 24px 60px rgba(0, 0, 0, 0.7)",
+              color: "#ffffff",
+              position: "relative"
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: "18px", color: "#ffffff", fontFamily: "Lora, serif" }}>
+                  Detected Surveillance Match
+                </h3>
+                <span style={{ fontSize: "12px", color: "#a0b8a9" }}>
+                  Frame #{selectedMatchModal.frame} • {formatTimestamp(selectedMatchModal.timestamp)}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedMatchModal(null)}
+                style={{
+                  background: "transparent",
+                  border: "none",
+                  color: "#a0b8a9",
+                  fontSize: "20px",
+                  cursor: "pointer"
+                }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div style={{
+              borderRadius: "8px",
+              overflow: "hidden",
+              border: "2px solid #d4f772",
+              background: "#000",
+              maxHeight: "440px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center"
+            }}>
+              <img
+                src={selectedMatchModal.imageUrl}
+                alt={`Match detail frame ${selectedMatchModal.frame}`}
+                style={{ width: "100%", height: "100%", maxHeight: "440px", objectFit: "contain" }}
+              />
+            </div>
+
+            <div style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(3, 1fr)",
+              gap: "12px",
+              marginTop: "16px",
+              background: "rgba(11, 30, 20, 0.7)",
+              padding: "12px 16px",
+              borderRadius: "8px",
+              border: "1px solid rgba(212, 247, 114, 0.2)"
+            }}>
+              <div>
+                <div style={{ fontSize: "11px", color: "#8da496" }}>MATCH CONFIDENCE</div>
+                <div style={{ fontSize: "16px", fontWeight: "800", color: "#d4f772" }}>
+                  {percentage(selectedMatchModal.similarity)}
+                </div>
+              </div>
+              <div>
+                <div style={{ fontSize: "11px", color: "#8da496" }}>TIMESTAMP</div>
+                <div style={{ fontSize: "14px", fontWeight: "700", color: "#ffffff" }}>
+                  {formatTimestamp(selectedMatchModal.timestamp)}
+                </div>
+              </div>
+              <div>
+                <div style={{ fontSize: "11px", color: "#8da496" }}>FRAME NUMBER</div>
+                <div style={{ fontSize: "14px", fontWeight: "700", color: "#ffffff" }}>
+                  #{selectedMatchModal.frame}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 

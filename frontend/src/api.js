@@ -1,15 +1,93 @@
-const API_BASE_URL = "http://127.0.0.1:8000/api";
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000/api";
 
 
 // ========================================================
-// GENERIC REQUEST
+// AUTH & RBAC TOKEN GETTERS
 // ========================================================
+
+let authTokenGetter = null;
+let userRoleGetter = null;
+let investigatorKeyGetter = null;
+
+export function setAuthTokenGetter(fn) {
+  authTokenGetter = fn;
+}
+
+export function setUserRoleGetter(fn) {
+  userRoleGetter = fn;
+}
+
+export function setInvestigatorKeyGetter(fn) {
+  investigatorKeyGetter = fn;
+}
+
+export async function verifyInvestigatorKey(key) {
+  const response = await fetch(`${API_BASE_URL}/auth/verify-investigator-key`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ key }),
+  });
+
+  if (!response.ok) {
+    let errorMsg = "Invalid Investigator Secret Key";
+    try {
+      const data = await response.json();
+      errorMsg = data.detail || errorMsg;
+    } catch {}
+    throw new Error(errorMsg);
+  }
+
+  return response.json();
+}
+
+async function getAuthToken() {
+  if (authTokenGetter && typeof authTokenGetter === "function") {
+    try {
+      const token = await authTokenGetter();
+      if (token) return token;
+    } catch (e) {
+      console.warn("Could not retrieve token via authTokenGetter:", e);
+    }
+  }
+
+  if (typeof window !== "undefined" && window.Clerk?.session) {
+    try {
+      return await window.Clerk.session.getToken();
+    } catch (e) {
+      console.warn("Could not retrieve Clerk session token:", e);
+    }
+  }
+  return null;
+}
 
 async function request(url, options = {}) {
+  const token = await getAuthToken();
+  const role = userRoleGetter && typeof userRoleGetter === "function" ? userRoleGetter() : null;
+  const investigatorKey = investigatorKeyGetter && typeof investigatorKeyGetter === "function" ? investigatorKeyGetter() : null;
+
+  const headers = new Headers(options.headers || {});
+
+  if (token && !headers.has("Authorization")) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  if (investigatorKey) {
+    headers.set("X-Investigator-Key", investigatorKey);
+  }
+
+  if (role) {
+    headers.set("X-User-Role", role);
+  }
 
   const response = await fetch(
     `${API_BASE_URL}${url}`,
-    options
+    {
+      ...options,
+      headers,
+    }
   );
 
 
@@ -304,6 +382,16 @@ export function getEvidenceImageUrl(
     `/evidence/${encodeURIComponent(filename)}`
   );
 
+}
+
+
+// ========================================================
+// GET INVESTIGATION INTELLIGENCE REPORT (RBAC PROTECTED)
+// ========================================================
+
+export async function getCaseReport(caseId) {
+  const response = await request(`/cases/${caseId}/report`);
+  return response.json();
 }
 
 

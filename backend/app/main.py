@@ -10,6 +10,7 @@ from app.api.videos import router as videos_router
 from fastapi.openapi.utils import get_openapi
 
 from app.api.cases import router as cases_router
+from app.api.auth_routes import router as auth_router
 
 from app.database import Base, engine
 from app.models.case import (
@@ -97,6 +98,7 @@ app.mount(
 
 
 # API routes
+app.include_router(auth_router)
 app.include_router(cases_router)
 app.include_router(videos_router)
 
