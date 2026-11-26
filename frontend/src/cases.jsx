@@ -10,7 +10,7 @@ import {
 import "./index.css";
 
 
-function Cases({ onOpenCase }) {
+function Cases({ onOpenCase, userRole = "viewer", currentUser = null, onOpenKeyModal }) {
 
     // ======================================================
     // STATE
@@ -21,6 +21,11 @@ function Cases({ onOpenCase }) {
     const [loading, setLoading] = useState(true);
 
     const [error, setError] = useState("");
+
+    const [viewerMode, setViewerMode] = useState("public_owner_only");
+    const [isInvestigatorServer, setIsInvestigatorServer] = useState(false);
+
+    const isInvestigator = userRole === "investigator" || isInvestigatorServer;
 
     const [showCreateForm, setShowCreateForm] =
         useState(false);
@@ -70,6 +75,13 @@ function Cases({ onOpenCase }) {
                     ? data.cases
                     : []
             );
+
+            if (data?.viewer_mode) {
+                setViewerMode(data.viewer_mode);
+            }
+            if (typeof data?.is_investigator === "boolean") {
+                setIsInvestigatorServer(data.is_investigator);
+            }
 
         } catch (err) {
 
@@ -259,6 +271,15 @@ function Cases({ onOpenCase }) {
                 description:
                     form.description.trim()
                     || null,
+
+                created_by_user_id:
+                    currentUser?.id || null,
+
+                created_by_email:
+                    currentUser?.email || null,
+
+                created_by_name:
+                    currentUser?.name || null,
 
             };
 
@@ -1129,16 +1150,62 @@ function Cases({ onOpenCase }) {
 
             <section className="cases-section">
 
+                {!isInvestigator && (
+                    <div className="cases-privacy-banner" style={{
+                        background: "rgba(212, 247, 114, 0.07)",
+                        border: "1px solid rgba(212, 247, 114, 0.22)",
+                        borderRadius: "10px",
+                        padding: "12px 18px",
+                        marginBottom: "20px",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        flexWrap: "wrap",
+                        gap: "12px"
+                    }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                            <span style={{ fontSize: "20px" }}>🔒</span>
+                            <div>
+                                <div style={{ color: "#d4f772", fontWeight: "600", fontSize: "13px" }}>
+                                    Public User Privacy Active
+                                </div>
+                                <div style={{ color: "#a0b8a9", fontSize: "12px", marginTop: "2px" }}>
+                                    Public users can only view cases created by their own account. Investigator Clearance is required to inspect all cases across the system.
+                                </div>
+                            </div>
+                        </div>
+                        {onOpenKeyModal && (
+                            <button
+                                type="button"
+                                className="enter-key-inline-btn"
+                                onClick={onOpenKeyModal}
+                                style={{
+                                    background: "rgba(212, 247, 114, 0.15)",
+                                    border: "1px solid #d4f772",
+                                    color: "#d4f772",
+                                    padding: "6px 14px",
+                                    borderRadius: "6px",
+                                    fontSize: "12px",
+                                    fontWeight: "600",
+                                    cursor: "pointer",
+                                }}
+                            >
+                                Enter Secret Key
+                            </button>
+                        )}
+                    </div>
+                )}
+
                 <div className="cases-toolbar">
 
                     <div>
 
                         <div className="card-label">
-                            INVESTIGATIONS
+                            {isInvestigator ? "INVESTIGATIONS (CLEARANCE ACTIVE)" : "MY SUBMISSIONS"}
                         </div>
 
                         <h2>
-                            All Cases
+                            {isInvestigator ? "All Cases (Investigator Access)" : "My Reported Cases"}
                         </h2>
 
                     </div>
@@ -1218,13 +1285,15 @@ function Cases({ onOpenCase }) {
                             <strong>
                                 {searchQuery
                                     ? "No matching cases"
-                                    : "No cases found"}
+                                    : (isInvestigator ? "No investigations found" : "No cases submitted by your account")}
                             </strong>
 
                             <span>
                                 {searchQuery
                                     ? "Try another name, case ID or location."
-                                    : "Create your first missing-person investigation."}
+                                    : (isInvestigator
+                                        ? "Create your first missing-person investigation."
+                                        : "Public users only see cases created by their own account. Click below to register your first missing person.")}
                             </span>
 
                             {!searchQuery && (
@@ -1347,6 +1416,16 @@ function Cases({ onOpenCase }) {
                                                         {caseItem.gender ||
                                                             "Gender not provided"}
                                                     </p>
+
+                                                    {caseItem.created_by_email && currentUser?.email && caseItem.created_by_email.toLowerCase() === currentUser.email.toLowerCase() ? (
+                                                        <span style={{ display: "inline-block", marginTop: "4px", fontSize: "11px", color: "#d4f772", background: "rgba(212, 247, 114, 0.12)", border: "1px solid rgba(212, 247, 114, 0.25)", padding: "1px 7px", borderRadius: "10px" }}>
+                                                            ✓ Created by you
+                                                        </span>
+                                                    ) : caseItem.created_by_name || caseItem.created_by_email ? (
+                                                        <span style={{ display: "inline-block", marginTop: "4px", fontSize: "11px", color: "#a0b8a9", background: "rgba(255, 255, 255, 0.05)", border: "1px solid rgba(255, 255, 255, 0.1)", padding: "1px 7px", borderRadius: "10px" }}>
+                                                            👤 Reported by: {caseItem.created_by_name || caseItem.created_by_email}
+                                                        </span>
+                                                    ) : null}
 
                                                 </div>
 

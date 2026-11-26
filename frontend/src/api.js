@@ -9,6 +9,7 @@ const API_BASE_URL =
 let authTokenGetter = null;
 let userRoleGetter = null;
 let investigatorKeyGetter = null;
+let currentUserGetter = null;
 
 export function setAuthTokenGetter(fn) {
   authTokenGetter = fn;
@@ -20,6 +21,10 @@ export function setUserRoleGetter(fn) {
 
 export function setInvestigatorKeyGetter(fn) {
   investigatorKeyGetter = fn;
+}
+
+export function setCurrentUserGetter(fn) {
+  currentUserGetter = fn;
 }
 
 export async function verifyInvestigatorKey(key) {
@@ -67,6 +72,7 @@ async function request(url, options = {}) {
   const token = await getAuthToken();
   const role = userRoleGetter && typeof userRoleGetter === "function" ? userRoleGetter() : null;
   const investigatorKey = investigatorKeyGetter && typeof investigatorKeyGetter === "function" ? investigatorKeyGetter() : null;
+  const user = currentUserGetter && typeof currentUserGetter === "function" ? currentUserGetter() : null;
 
   const headers = new Headers(options.headers || {});
 
@@ -80,6 +86,18 @@ async function request(url, options = {}) {
 
   if (role) {
     headers.set("X-User-Role", role);
+  }
+
+  if (user) {
+    if (user.id && !headers.has("X-User-Id")) {
+      headers.set("X-User-Id", user.id);
+    }
+    if (user.email && !headers.has("X-User-Email")) {
+      headers.set("X-User-Email", user.email);
+    }
+    if (user.name && !headers.has("X-User-Name")) {
+      headers.set("X-User-Name", user.name);
+    }
   }
 
   const response = await fetch(

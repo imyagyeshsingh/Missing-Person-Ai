@@ -22,6 +22,7 @@ import {
   setAuthTokenGetter,
   setUserRoleGetter,
   setInvestigatorKeyGetter,
+  setCurrentUserGetter,
 } from "./api";
 
 import "./index.css";
@@ -76,6 +77,19 @@ function App() {
       setAuthTokenGetter(getToken);
     }
   }, [getToken]);
+
+  // Sync current user info for case ownership tracking
+  useEffect(() => {
+    if (clerkUser) {
+      setCurrentUserGetter(() => ({
+        id: clerkUser.id,
+        email: clerkUser.primaryEmailAddress?.emailAddress || "",
+        name: clerkUser.fullName || clerkUser.username || "",
+      }));
+    } else {
+      setCurrentUserGetter(() => null);
+    }
+  }, [clerkUser]);
 
   // Sync role and investigator key to API client and storage
   useEffect(() => {
@@ -1321,6 +1335,13 @@ function App() {
           onOpenCase={
             handleOpenCase
           }
+          userRole={userRole}
+          currentUser={clerkUser ? {
+            id: clerkUser.id,
+            email: clerkUser.primaryEmailAddress?.emailAddress || "",
+            name: clerkUser.fullName || clerkUser.username || "",
+          } : null}
+          onOpenKeyModal={() => setShowKeyModal(true)}
         />
 
       </>

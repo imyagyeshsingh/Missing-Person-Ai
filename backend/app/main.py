@@ -12,7 +12,7 @@ from fastapi.openapi.utils import get_openapi
 from app.api.cases import router as cases_router
 from app.api.auth_routes import router as auth_router
 
-from app.database import Base, engine
+from app.database import Base, engine, init_db
 from app.models.case import (
     MissingPersonCase,
     CCTVVideo,
@@ -21,8 +21,8 @@ from app.models.case import (
 
 
 
-# Create database tables
-Base.metadata.create_all(bind=engine)
+# Create database tables and apply migrations
+init_db()
 
 
 app = FastAPI(

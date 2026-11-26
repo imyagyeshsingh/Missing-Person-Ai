@@ -1,6 +1,11 @@
 from pathlib import Path
 
-from app.services.auth import get_current_user, get_optional_user, require_authorized_user
+from app.services.auth import (
+    get_current_user,
+    get_optional_user,
+    require_authorized_user,
+    is_investigator_clearance,
+)
 from datetime import datetime
 from typing import Optional
 
@@ -12,11 +17,13 @@ from fastapi import (
     UploadFile,
     File,
     Depends,
+    Header,
 )
 
 from pydantic import BaseModel
 
 from sqlalchemy.orm import Session
+from sqlalchemy import or_, func
 
 from app.database import get_db
 
@@ -59,6 +66,12 @@ class CaseCreate(BaseModel):
 
     description: Optional[str] = None
 
+    created_by_user_id: Optional[str] = None
+
+    created_by_email: Optional[str] = None
+
+    created_by_name: Optional[str] = None
+
 
 # =========================================================
 # CREATE CASE
@@ -69,184 +82,175 @@ def create_case(
     case: CaseCreate,
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user),
+    x_user_id: Optional[str] = Header(None, alias="X-User-Id"),
+    x_user_email: Optional[str] = Header(None, alias="X-User-Email"),
+    x_user_name: Optional[str] = Header(None, alias="X-User-Name"),
 ):
     """
-    Create a missing-person case
-    in the SQLite database.
+    Create a missing-person case in SQLite database.
+    Binds the case to the creator for public user privacy and investigator RBAC.
     """
 
+    user_id = (
+        current_user.get("sub")
+        or current_user.get("user_id")
+        or case.created_by_user_id
+        or x_user_id
+        or ""
+    ).strip()
+
+    user_email = (
+        current_user.get("email")
+        or case.created_by_email
+        or x_user_email
+        or ""
+    ).strip().lower()
+
+    user_name = (
+        current_user.get("name")
+        or case.created_by_name
+        or x_user_name
+        or ""
+    ).strip()
+
     db_case = MissingPersonCase(
-
         name=case.name,
-
         age=case.age,
-
         gender=case.gender,
-
-        last_seen_location=(
-            case.last_seen_location
-        ),
-
-        last_seen_date=(
-            case.last_seen_date
-        ),
-
-        description=(
-            case.description
-        ),
+        last_seen_location=case.last_seen_location,
+        last_seen_date=case.last_seen_date,
+        description=case.description,
+        created_by_user_id=user_id or None,
+        created_by_email=user_email or None,
+        created_by_name=user_name or None,
     )
 
     db.add(db_case)
-
     db.commit()
-
     db.refresh(db_case)
 
     return {
-
         "success": True,
-
         "case": {
-
             "id": db_case.id,
-
             "name": db_case.name,
-
             "age": db_case.age,
-
             "gender": db_case.gender,
-
-            "last_seen_location":
-                db_case.last_seen_location,
-
-            "last_seen_date":
-                db_case.last_seen_date,
-
-            "description":
-                db_case.description,
-
-            "created_at":
-                db_case.created_at,
-
-            "status":
-                "created",
-
-            "reference_images":
-                [],
-
-            "reference_profile":
-                None,
+            "last_seen_location": db_case.last_seen_location,
+            "last_seen_date": db_case.last_seen_date,
+            "description": db_case.description,
+            "created_at": db_case.created_at,
+            "created_by_user_id": db_case.created_by_user_id,
+            "created_by_email": db_case.created_by_email,
+            "created_by_name": db_case.created_by_name,
+            "status": "created",
+            "reference_images": [],
+            "reference_profile": None,
         },
     }
 
 
 # =========================================================
-# GET ALL CASES
+# GET ALL CASES (PUBLIC USER PRIVACY VS INVESTIGATOR ACCESS)
 # =========================================================
 
 @router.get("")
 def get_cases(
     db: Session = Depends(get_db),
     current_user: Optional[dict] = Depends(get_optional_user),
+    x_investigator_key: Optional[str] = Header(None, alias="X-Investigator-Key"),
+    x_user_id: Optional[str] = Header(None, alias="X-User-Id"),
+    x_user_email: Optional[str] = Header(None, alias="X-User-Email"),
 ):
     """
-    Return all missing-person cases
-    from SQLite.
+    Return missing-person cases with RBAC privacy:
+    - Investigators (ADMIN2026 key) can view ALL cases.
+    - Public users can only see cases created by their own account.
     """
+    is_investigator = is_investigator_clearance(current_user, x_investigator_key)
 
-    db_cases = (
-        db.query(
-            MissingPersonCase
+    if is_investigator:
+        # Full platform clearance: view all cases
+        db_cases = (
+            db.query(MissingPersonCase)
+            .order_by(MissingPersonCase.created_at.desc())
+            .all()
         )
-        .order_by(
-            MissingPersonCase.created_at.desc()
-        )
-        .all()
-    )
+        viewer_mode = "investigator"
+    else:
+        # Public viewer mode: filter to creator's cases only
+        user_id = (
+            current_user.get("sub")
+            or current_user.get("user_id")
+            or x_user_id
+            or ""
+        ).strip() if current_user else (x_user_id or "").strip()
+
+        user_email = (
+            current_user.get("email")
+            or x_user_email
+            or ""
+        ).strip().lower() if current_user else (x_user_email or "").strip().lower()
+
+        conditions = []
+        if user_id:
+            conditions.append(MissingPersonCase.created_by_user_id == user_id)
+        if user_email:
+            conditions.append(func.lower(MissingPersonCase.created_by_email) == user_email)
+
+        if conditions:
+            db_cases = (
+                db.query(MissingPersonCase)
+                .filter(or_(*conditions))
+                .order_by(MissingPersonCase.created_at.desc())
+                .all()
+            )
+        else:
+            db_cases = []
+
+        viewer_mode = "public_owner_only"
 
     cases = []
-
     for case in db_cases:
-
         reference_directory = (
             Path("data")
             / "missing_persons"
             / str(case.id)
             / "references"
         )
-
-        profile_path = (
-            reference_directory
-            / "reference_profile.npz"
-        )
+        profile_path = reference_directory / "reference_profile.npz"
 
         reference_images = []
-
         if reference_directory.exists():
-
             reference_images = [
-
                 str(path)
-
-                for path in
-                sorted(
-                    reference_directory.iterdir()
-                )
-
-                if path.is_file()
-                and path.suffix.lower()
-                in {
-                    ".jpg",
-                    ".jpeg",
-                    ".png",
-                    ".webp",
-                }
+                for path in sorted(reference_directory.iterdir())
+                if path.is_file() and path.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}
             ]
 
         cases.append({
-
             "id": case.id,
-
             "name": case.name,
-
             "age": case.age,
-
             "gender": case.gender,
-
-            "last_seen_location":
-                case.last_seen_location,
-
-            "last_seen_date":
-                case.last_seen_date,
-
-            "description":
-                case.description,
-
-            "created_at":
-                case.created_at,
-
-            "status": (
-                "ready"
-                if profile_path.exists()
-                else "created"
-            ),
-
-            "reference_images":
-                reference_images,
-
-            "reference_profile": (
-                str(profile_path)
-                if profile_path.exists()
-                else None
-            ),
+            "last_seen_location": case.last_seen_location,
+            "last_seen_date": case.last_seen_date,
+            "description": case.description,
+            "created_at": case.created_at,
+            "created_by_user_id": case.created_by_user_id,
+            "created_by_email": case.created_by_email,
+            "created_by_name": case.created_by_name,
+            "status": "ready" if profile_path.exists() else "created",
+            "reference_images": reference_images,
+            "reference_profile": str(profile_path) if profile_path.exists() else None,
         })
 
     return {
-
         "success": True,
-
         "cases": cases,
-
+        "viewer_mode": viewer_mode,
+        "is_investigator": is_investigator,
+        "total_count": len(cases),
     }
 
 
@@ -254,112 +258,80 @@ def get_cases(
 # GET SINGLE CASE
 # =========================================================
 
-@router.get(
-    "/{case_id}"
-)
+@router.get("/{case_id}")
 def get_case(
     case_id: int,
-
     db: Session = Depends(get_db),
     current_user: Optional[dict] = Depends(get_optional_user),
+    x_investigator_key: Optional[str] = Header(None, alias="X-Investigator-Key"),
+    x_user_id: Optional[str] = Header(None, alias="X-User-Id"),
+    x_user_email: Optional[str] = Header(None, alias="X-User-Email"),
 ):
     """
-    Return one case from SQLite.
+    Return one case from SQLite with access control:
+    - Investigators can view any case.
+    - Public users can only view cases created by their account.
     """
-
-    case = (
-        db.query(
-            MissingPersonCase
-        )
-        .filter(
-            MissingPersonCase.id
-            == case_id
-        )
-        .first()
-    )
-
+    case = db.query(MissingPersonCase).filter(MissingPersonCase.id == case_id).first()
     if case is None:
+        raise HTTPException(status_code=404, detail="Case not found")
 
-        raise HTTPException(
-            status_code=404,
-            detail="Case not found",
+    is_investigator = is_investigator_clearance(current_user, x_investigator_key)
+    if not is_investigator:
+        user_id = (
+            current_user.get("sub")
+            or current_user.get("user_id")
+            or x_user_id
+            or ""
+        ).strip() if current_user else (x_user_id or "").strip()
+
+        user_email = (
+            current_user.get("email")
+            or x_user_email
+            or ""
+        ).strip().lower() if current_user else (x_user_email or "").strip().lower()
+
+        is_owner = (
+            (user_id and case.created_by_user_id == user_id) or
+            (user_email and case.created_by_email and case.created_by_email.lower() == user_email)
         )
-
-    reference_directory = (
-        Path("data")
-        / "missing_persons"
-        / str(case.id)
-        / "references"
-    )
-
-    profile_path = (
-        reference_directory
-        / "reference_profile.npz"
-    )
-
-    reference_images = []
-
-    if reference_directory.exists():
-
-        reference_images = [
-
-            str(path)
-
-            for path in
-            sorted(
-                reference_directory.iterdir()
+        if not is_owner:
+            raise HTTPException(
+                status_code=403,
+                detail=(
+                    "Access restricted: Public users can only view cases created by their account. "
+                    "Valid Investigator Secret Key required to access all cases."
+                ),
             )
 
-            if path.is_file()
-            and path.suffix.lower()
-            in {
-                ".jpg",
-                ".jpeg",
-                ".png",
-                ".webp",
-            }
+    reference_directory = Path("data") / "missing_persons" / str(case.id) / "references"
+    profile_path = reference_directory / "reference_profile.npz"
+
+    reference_images = []
+    if reference_directory.exists():
+        reference_images = [
+            str(path)
+            for path in sorted(reference_directory.iterdir())
+            if path.is_file() and path.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}
         ]
 
     return {
-
         "success": True,
-
         "case": {
-
             "id": case.id,
-
             "name": case.name,
-
             "age": case.age,
-
             "gender": case.gender,
-
-            "last_seen_location":
-                case.last_seen_location,
-
-            "last_seen_date":
-                case.last_seen_date,
-
-            "description":
-                case.description,
-
-            "created_at":
-                case.created_at,
-
-            "status": (
-                "ready"
-                if profile_path.exists()
-                else "created"
-            ),
-
-            "reference_images":
-                reference_images,
-
-            "reference_profile": (
-                str(profile_path)
-                if profile_path.exists()
-                else None
-            ),
+            "last_seen_location": case.last_seen_location,
+            "last_seen_date": case.last_seen_date,
+            "description": case.description,
+            "created_at": case.created_at,
+            "created_by_user_id": case.created_by_user_id,
+            "created_by_email": case.created_by_email,
+            "created_by_name": case.created_by_name,
+            "status": "ready" if profile_path.exists() else "created",
+            "reference_images": reference_images,
+            "reference_profile": str(profile_path) if profile_path.exists() else None,
         },
     }
 
@@ -375,10 +347,14 @@ def get_reference_image(
     filename: str,
     db: Session = Depends(get_db),
     current_user: Optional[dict] = Depends(get_optional_user),
+    x_investigator_key: Optional[str] = Header(None, alias="X-Investigator-Key"),
+    x_user_id: Optional[str] = Header(None, alias="X-User-Id"),
+    x_user_email: Optional[str] = Header(None, alias="X-User-Email"),
 ):
     """
     Return an actual reference image belonging
     to a specific missing-person case.
+    RBAC: Only case owner or investigator can access.
     """
 
     # =====================================================
@@ -401,6 +377,31 @@ def get_reference_image(
             status_code=404,
             detail="Case not found",
         )
+
+    is_investigator = is_investigator_clearance(current_user, x_investigator_key)
+    if not is_investigator:
+        user_id = (
+            current_user.get("sub")
+            or current_user.get("user_id")
+            or x_user_id
+            or ""
+        ).strip() if current_user else (x_user_id or "").strip()
+
+        user_email = (
+            current_user.get("email")
+            or x_user_email
+            or ""
+        ).strip().lower() if current_user else (x_user_email or "").strip().lower()
+
+        is_owner = (
+            (user_id and case.created_by_user_id == user_id) or
+            (user_email and case.created_by_email and case.created_by_email.lower() == user_email)
+        )
+        if not is_owner:
+            raise HTTPException(
+                status_code=403,
+                detail="Access restricted: Public users can only view reference images for cases created by their account.",
+            )
 
     # =====================================================
     # 2. SANITIZE FILENAME
@@ -523,10 +524,14 @@ async def upload_reference_images(
 
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user),
+    x_investigator_key: Optional[str] = Header(None, alias="X-Investigator-Key"),
+    x_user_id: Optional[str] = Header(None, alias="X-User-Id"),
+    x_user_email: Optional[str] = Header(None, alias="X-User-Email"),
 ):
     """
     Upload reference images for a
     database-backed missing-person case.
+    RBAC: Only case owner or investigator can upload.
     """
 
     # =====================================================
@@ -550,6 +555,30 @@ async def upload_reference_images(
             status_code=404,
             detail="Case not found",
         )
+
+    is_investigator = is_investigator_clearance(current_user, x_investigator_key)
+    if not is_investigator:
+        user_id = (
+            current_user.get("sub")
+            or current_user.get("user_id")
+            or x_user_id
+            or ""
+        ).strip()
+        user_email = (
+            current_user.get("email")
+            or x_user_email
+            or ""
+        ).strip().lower()
+
+        is_owner = (
+            (user_id and case.created_by_user_id == user_id) or
+            (user_email and case.created_by_email and case.created_by_email.lower() == user_email)
+        )
+        if not is_owner:
+            raise HTTPException(
+                status_code=403,
+                detail="Access restricted: You cannot modify or upload photos to cases created by someone else.",
+            )
 
     # =====================================================
     # 2. VALIDATE FILES

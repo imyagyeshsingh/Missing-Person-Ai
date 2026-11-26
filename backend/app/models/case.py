@@ -65,6 +65,27 @@ class MissingPersonCase(Base):
     )
 
     # -----------------------------------------------------
+    # OWNERSHIP TRACKING (PUBLIC VS INVESTIGATOR ACCESS)
+    # -----------------------------------------------------
+
+    created_by_user_id = Column(
+        String(100),
+        nullable=True,
+        index=True,
+    )
+
+    created_by_email = Column(
+        String(255),
+        nullable=True,
+        index=True,
+    )
+
+    created_by_name = Column(
+        String(255),
+        nullable=True,
+    )
+
+    # -----------------------------------------------------
     # RELATIONSHIPS
     # -----------------------------------------------------
 
@@ -123,6 +144,27 @@ class CCTVVideo(Base):
     created_at = Column(
         DateTime,
         default=datetime.utcnow,
+    )
+
+    # -----------------------------------------------------
+    # OWNERSHIP TRACKING (PUBLIC VS INVESTIGATOR ACCESS)
+    # -----------------------------------------------------
+
+    created_by_user_id = Column(
+        String(100),
+        nullable=True,
+        index=True,
+    )
+
+    created_by_email = Column(
+        String(255),
+        nullable=True,
+        index=True,
+    )
+
+    created_by_name = Column(
+        String(255),
+        nullable=True,
     )
 
     # -----------------------------------------------------
@@ -209,6 +251,27 @@ class CCTVAnalysis(Base):
     created_at = Column(
         DateTime,
         default=datetime.utcnow,
+    )
+
+    # -----------------------------------------------------
+    # OWNERSHIP TRACKING (PUBLIC VS INVESTIGATOR ACCESS)
+    # -----------------------------------------------------
+
+    created_by_user_id = Column(
+        String(100),
+        nullable=True,
+        index=True,
+    )
+
+    created_by_email = Column(
+        String(255),
+        nullable=True,
+        index=True,
+    )
+
+    created_by_name = Column(
+        String(255),
+        nullable=True,
     )
 
     # -----------------------------------------------------

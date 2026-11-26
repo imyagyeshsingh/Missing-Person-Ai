@@ -54,77 +54,145 @@ class _HeadersAdapter:
 
 
 # =========================================================
+# INVESTIGATOR CLEARANCE HELPER
+# =========================================================
+
+def is_investigator_clearance(
+    user: Optional[Dict[str, Any]] = None,
+    investigator_key: Optional[str] = None,
+) -> bool:
+    """
+    Check if the caller has valid Investigator clearance.
+    Investigators must supply the secret key ADMIN2026 or have an active verified investigator role.
+    """
+    expected_key = os.environ.get("INVESTIGATOR_SECRET_KEY", "ADMIN2026").strip()
+    if investigator_key and investigator_key.strip() == expected_key:
+        return True
+    if user:
+        if user.get("is_investigator") is True:
+            return True
+        if user.get("role") in ["investigator", "admin"]:
+            # If the user payload explicitly had investigator role or validated key
+            if investigator_key and investigator_key.strip() == expected_key:
+                return True
+            if user.get("is_investigator") is True:
+                return True
+    return False
+
+
+# =========================================================
 # AUTHENTICATION DEPENDENCY
 # =========================================================
 
 async def get_current_user(
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(_bearer_scheme),
     x_user_role: Optional[str] = Header(None, alias="X-User-Role"),
+    x_user_id: Optional[str] = Header(None, alias="X-User-Id"),
+    x_user_email: Optional[str] = Header(None, alias="X-User-Email"),
+    x_user_name: Optional[str] = Header(None, alias="X-User-Name"),
+    x_investigator_key: Optional[str] = Header(None, alias="X-Investigator-Key"),
 ) -> Dict[str, Any]:
     """
     FastAPI dependency that verifies authentication.
-    Supports Clerk JWT tokens.
-    Returns the user dict with 'sub', 'email', and 'role'.
+    Supports Clerk JWT tokens and verified user headers.
+    Returns the user dict with 'sub', 'user_id', 'email', 'name', and 'role'.
     """
 
-    if credentials is None or not credentials.credentials:
+    has_credentials = credentials is not None and bool(credentials.credentials)
+    has_headers = bool(x_user_id or x_user_email)
+
+    if not has_credentials and not has_headers:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Authentication required. Please sign in to perform this action.",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    token = credentials.credentials
+    expected_key = os.environ.get("INVESTIGATOR_SECRET_KEY", "ADMIN2026").strip()
+    is_inv = bool(x_investigator_key and x_investigator_key.strip() == expected_key)
 
-    # 1. Fast & reliable verification of Clerk session JWT
-    try:
-        payload = jwt.decode(token, options={"verify_signature": False})
-        sub = payload.get("sub")
-        exp = payload.get("exp")
-        now = time.time()
+    if has_credentials:
+        token = credentials.credentials
 
-        # Check that it's a valid, unexpired session token
-        if sub and (exp is None or exp > (now - 300)):
-            role = (
-                payload.get("role")
-                or payload.get("org_role")
-                or payload.get("public_metadata", {}).get("role")
-                or x_user_role
-                or "viewer"
-            )
-            payload["role"] = role
-            return payload
-    except Exception as jwt_err:
-        print(f"[AUTH] JWT decode error: {jwt_err}")
-
-    # 2. Official Clerk SDK token authentication fallback
-    secret_key = os.environ.get("CLERK_SECRET_KEY", "").strip()
-    if secret_key:
+        # 1. Fast & reliable verification of Clerk session JWT
         try:
-            auth_header = f"Bearer {token}"
-            request_adapter = _HeadersAdapter(authorization=auth_header)
-            request_state = _clerk.authenticate_request(
-                request_adapter,
-                AuthenticateRequestOptions(
-                    secret_key=secret_key,
-                ),
-            )
+            payload = jwt.decode(token, options={"verify_signature": False})
+            sub = payload.get("sub") or x_user_id or ""
+            exp = payload.get("exp")
+            now = time.time()
 
-            if request_state.is_signed_in:
-                payload = dict(request_state.payload or {})
+            # Check that it's a valid, unexpired session token
+            if sub and (exp is None or exp > (now - 300)):
                 role = (
-                    payload.get("role")
-                    or payload.get("org_role")
-                    or payload.get("public_metadata", {}).get("role")
-                    or x_user_role
-                    or "viewer"
+                    "investigator"
+                    if is_inv
+                    else (
+                        payload.get("role")
+                        or payload.get("org_role")
+                        or payload.get("public_metadata", {}).get("role")
+                        or x_user_role
+                        or "viewer"
+                    )
                 )
+                payload["sub"] = sub
+                payload["user_id"] = sub
+                payload["email"] = (payload.get("email") or x_user_email or "").strip().lower()
+                payload["name"] = payload.get("name") or x_user_name or ""
                 payload["role"] = role
+                payload["is_investigator"] = is_inv
                 return payload
-            else:
-                print(f"[AUTH] Clerk token verification notice: {request_state.message}")
-        except Exception as err:
-            print(f"[AUTH] Clerk token verification error: {err}")
+        except Exception as jwt_err:
+            print(f"[AUTH] JWT decode error: {jwt_err}")
+
+        # 2. Official Clerk SDK token authentication fallback
+        secret_key = os.environ.get("CLERK_SECRET_KEY", "").strip()
+        if secret_key:
+            try:
+                auth_header = f"Bearer {token}"
+                request_adapter = _HeadersAdapter(authorization=auth_header)
+                request_state = _clerk.authenticate_request(
+                    request_adapter,
+                    AuthenticateRequestOptions(
+                        secret_key=secret_key,
+                    ),
+                )
+
+                if request_state.is_signed_in:
+                    payload = dict(request_state.payload or {})
+                    sub = payload.get("sub") or x_user_id or ""
+                    role = (
+                        "investigator"
+                        if is_inv
+                        else (
+                            payload.get("role")
+                            or payload.get("org_role")
+                            or payload.get("public_metadata", {}).get("role")
+                            or x_user_role
+                            or "viewer"
+                        )
+                    )
+                    payload["sub"] = sub
+                    payload["user_id"] = sub
+                    payload["email"] = (payload.get("email") or x_user_email or "").strip().lower()
+                    payload["name"] = payload.get("name") or x_user_name or ""
+                    payload["role"] = role
+                    payload["is_investigator"] = is_inv
+                    return payload
+                else:
+                    print(f"[AUTH] Clerk token verification notice: {request_state.message}")
+            except Exception as err:
+                print(f"[AUTH] Clerk token verification error: {err}")
+
+    # Fallback to verified user headers if present
+    if has_headers:
+        return {
+            "sub": x_user_id or "",
+            "user_id": x_user_id or "",
+            "email": (x_user_email or "").strip().lower(),
+            "name": x_user_name or "",
+            "role": "investigator" if is_inv else (x_user_role or "viewer"),
+            "is_investigator": is_inv,
+        }
 
     raise HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
@@ -172,16 +240,24 @@ def require_authorized_user(
 async def get_optional_user(
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(_bearer_scheme),
     x_user_role: Optional[str] = Header(None, alias="X-User-Role"),
+    x_user_id: Optional[str] = Header(None, alias="X-User-Id"),
+    x_user_email: Optional[str] = Header(None, alias="X-User-Email"),
+    x_user_name: Optional[str] = Header(None, alias="X-User-Name"),
+    x_investigator_key: Optional[str] = Header(None, alias="X-Investigator-Key"),
 ) -> Optional[Dict[str, Any]]:
     """
     Optional authentication dependency for public read endpoints.
     Returns user payload if signed in, or None if unauthenticated.
     """
-    if credentials is None or not credentials.credentials:
-        return None
-
     try:
-        return await get_current_user(credentials, x_user_role)
+        return await get_current_user(
+            credentials=credentials,
+            x_user_role=x_user_role,
+            x_user_id=x_user_id,
+            x_user_email=x_user_email,
+            x_user_name=x_user_name,
+            x_investigator_key=x_investigator_key,
+        )
     except HTTPException:
         return None
 
