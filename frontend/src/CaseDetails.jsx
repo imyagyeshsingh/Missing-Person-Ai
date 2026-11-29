@@ -13,6 +13,7 @@ function CaseDetails({
   caseId,
   onBack,
   onOpenCCTV,
+  userRole = "viewer",
 }) {
 
   // ======================================================
@@ -72,16 +73,20 @@ function CaseDetails({
       setCaseData(foundCase);
 
 
-      const analysisResponse =
-        await getCaseAnalyses(caseId);
+      if (userRole === "investigator") {
+        const analysisResponse =
+          await getCaseAnalyses(caseId);
 
-      setAnalyses(
-        Array.isArray(
-          analysisResponse?.analyses
-        )
-          ? analysisResponse.analyses
-          : []
-      );
+        setAnalyses(
+          Array.isArray(
+            analysisResponse?.analyses
+          )
+            ? analysisResponse.analyses
+            : []
+        );
+      } else {
+        setAnalyses([]);
+      }
 
     } catch (err) {
 
@@ -392,17 +397,19 @@ function CaseDetails({
           </button>
 
 
-          <button
-            type="button"
-            className="primary-button"
-            onClick={() =>
-              onOpenCCTV?.(
-                caseData.id
-              )
-            }
-          >
-            Analyze CCTV →
-          </button>
+          {userRole === "investigator" && (
+            <button
+              type="button"
+              className="primary-button"
+              onClick={() =>
+                onOpenCCTV?.(
+                  caseData.id
+                )
+              }
+            >
+              Analyze CCTV →
+            </button>
+          )}
 
         </div>
 
@@ -472,17 +479,19 @@ function CaseDetails({
           </div>
 
 
-          <div>
+          {userRole === "investigator" && (
+            <div>
 
-            <span>
-              CCTV SEARCHES
-            </span>
+              <span>
+                CCTV SEARCHES
+              </span>
 
-            <strong>
-              {totalAnalyses}
-            </strong>
+              <strong>
+                {totalAnalyses}
+              </strong>
 
-          </div>
+            </div>
+          )}
 
         </div>
 
@@ -775,24 +784,26 @@ function CaseDetails({
 
 
       {/* ==================================================
-          INVESTIGATION OVERVIEW
+          INVESTIGATION OVERVIEW (INVESTIGATOR ONLY)
       ================================================== */}
 
-      <div className="investigation-section-heading">
+      {userRole === "investigator" && (
+        <>
+          <div className="investigation-section-heading">
 
-        <div>
+            <div>
 
-          <div className="card-label">
-            INVESTIGATION OVERVIEW
+              <div className="card-label">
+                INVESTIGATION OVERVIEW
+              </div>
+
+              <h2>
+                Detection Activity
+              </h2>
+
+            </div>
+
           </div>
-
-          <h2>
-            Detection Activity
-          </h2>
-
-        </div>
-
-      </div>
 
 
       <section className="investigation-stats">
@@ -1158,6 +1169,8 @@ function CaseDetails({
         </button>
 
       </section>
+        </>
+      )}
 
 
       {/* ==================================================

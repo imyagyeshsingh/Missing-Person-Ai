@@ -59,7 +59,7 @@ export default function SignIn({ onNavigate }) {
           if (activeSetActive) {
             await activeSetActive({ session: result.createdSessionId });
           }
-          onNavigate("dashboard");
+          onNavigate("cases");
         } else {
           console.log("Status incomplete:", result);
           setErrorMsg("Authentication requirements incomplete. Please check your account settings.");
@@ -81,10 +81,10 @@ export default function SignIn({ onNavigate }) {
         if (activeSignIn.status === "complete") {
           if (typeof activeSignIn.finalize === "function") {
             await activeSignIn.finalize({
-              navigate: () => onNavigate("dashboard"),
+              navigate: () => onNavigate("cases"),
             });
           } else {
-            onNavigate("dashboard");
+            onNavigate("cases");
           }
         } else {
           setErrorMsg(`Sign-in status: ${activeSignIn.status}`);

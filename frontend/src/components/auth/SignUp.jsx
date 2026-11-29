@@ -108,7 +108,7 @@ export default function SignUp({ onNavigate }) {
           if (activeSetActive) {
             await activeSetActive({ session: completeSignUp.createdSessionId });
           }
-          onNavigate("dashboard");
+          onNavigate("cases");
         } else {
           console.log(completeSignUp);
           setErrorMsg("Verification incomplete. Please try again.");

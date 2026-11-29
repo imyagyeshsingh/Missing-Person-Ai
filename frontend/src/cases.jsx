@@ -1150,58 +1150,12 @@ function Cases({ onOpenCase, userRole = "viewer", currentUser = null, onOpenKeyM
 
             <section className="cases-section">
 
-                {!isInvestigator && (
-                    <div className="cases-privacy-banner" style={{
-                        background: "rgba(212, 247, 114, 0.07)",
-                        border: "1px solid rgba(212, 247, 114, 0.22)",
-                        borderRadius: "10px",
-                        padding: "12px 18px",
-                        marginBottom: "20px",
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        flexWrap: "wrap",
-                        gap: "12px"
-                    }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                            <span style={{ fontSize: "20px" }}>🔒</span>
-                            <div>
-                                <div style={{ color: "#d4f772", fontWeight: "600", fontSize: "13px" }}>
-                                    Public User Privacy Active
-                                </div>
-                                <div style={{ color: "#a0b8a9", fontSize: "12px", marginTop: "2px" }}>
-                                    Public users can only view cases created by their own account. Investigator Clearance is required to inspect all cases across the system.
-                                </div>
-                            </div>
-                        </div>
-                        {onOpenKeyModal && (
-                            <button
-                                type="button"
-                                className="enter-key-inline-btn"
-                                onClick={onOpenKeyModal}
-                                style={{
-                                    background: "rgba(212, 247, 114, 0.15)",
-                                    border: "1px solid #d4f772",
-                                    color: "#d4f772",
-                                    padding: "6px 14px",
-                                    borderRadius: "6px",
-                                    fontSize: "12px",
-                                    fontWeight: "600",
-                                    cursor: "pointer",
-                                }}
-                            >
-                                Enter Secret Key
-                            </button>
-                        )}
-                    </div>
-                )}
-
                 <div className="cases-toolbar">
 
                     <div>
 
                         <div className="card-label">
-                            {isInvestigator ? "INVESTIGATIONS (CLEARANCE ACTIVE)" : "MY SUBMISSIONS"}
+                            {isInvestigator ? "INVESTIGATIONS (CLEARANCE ACTIVE)" : "CASE MANAGEMENT"}
                         </div>
 
                         <h2>

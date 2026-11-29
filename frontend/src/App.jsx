@@ -131,9 +131,14 @@ function App() {
 
     if (!isLoaded) return;
 
-    // If signed in with Clerk, redirect from auth pages to dashboard
+    // If signed in with Clerk, redirect from auth pages
     if (isSignedIn && ["signin", "signup", "forgot-password", "sso-callback"].includes(currentPage)) {
-      setCurrentPage("dashboard");
+      setCurrentPage(userRole === "investigator" ? "dashboard" : "cases");
+    }
+
+    // Protect investigator-only pages: redirect public users to cases
+    if (isSignedIn && userRole !== "investigator" && ["dashboard", "reports"].includes(currentPage)) {
+      setCurrentPage("cases");
     }
   }, [isLoaded, isSignedIn, currentPage]);
 
@@ -738,31 +743,29 @@ function App() {
 
 
 
-          {/* DASHBOARD */}
-
-          <button
-            type="button"
-            className={
-              "nav-item " +
-              (
-                currentPage === "dashboard" &&
-                  !activeCaseId
-                  ? "active"
-                  : ""
-              )
-            }
-            onClick={
-              handleOpenDashboard
-            }
-          >
-
-            <span>
-              ▣
-            </span>
-
-            Dashboard
-
-          </button>
+          {/* DASHBOARD (INVESTIGATOR ONLY) */}
+          {userRole === "investigator" && (
+            <button
+              type="button"
+              className={
+                "nav-item " +
+                (
+                  currentPage === "dashboard" &&
+                    !activeCaseId
+                    ? "active"
+                    : ""
+                )
+              }
+              onClick={
+                handleOpenDashboard
+              }
+            >
+              <span>
+                ▣
+              </span>
+              Dashboard
+            </button>
+          )}
 
 
           {/* CASES */}
@@ -787,110 +790,95 @@ function App() {
               ◉
             </span>
 
-            Cases
+            {userRole === "investigator" ? "Cases" : "My Reported Cases"}
 
           </button>
 
 
-          {/* CCTV ANALYSIS */}
+          {/* INVESTIGATOR ONLY MODULES */}
+          {userRole === "investigator" && (
+            <>
+              {/* CCTV ANALYSIS */}
+              <button
+                type="button"
+                className={
+                  "nav-item " +
+                  (
+                    currentPage === "dashboard" &&
+                      activeCaseId
+                      ? "active"
+                      : ""
+                  )
+                }
+                onClick={() =>
+                  handleOpenCCTV(
+                    activeCaseId || caseId
+                  )
+                }
+              >
+                <span>
+                  ◫
+                </span>
+                CCTV Analysis
+              </button>
 
-          <button
-            type="button"
-            className={
-              "nav-item " +
-              (
-                currentPage === "dashboard" &&
-                  activeCaseId
-                  ? "active"
-                  : ""
-              )
-            }
-            onClick={() =>
-              handleOpenCCTV(
-                activeCaseId || caseId
-              )
-            }
-          >
-            <span>
-              ◫
-            </span>
+              {/* ALERTS */}
+              <button
+                type="button"
+                className="nav-item"
+                onClick={() => {
+                  setError(
+                    "Alerts module is coming next."
+                  );
+                }}
+              >
+                <span>
+                  ⚠
+                </span>
+                Alerts
+              </button>
 
-            CCTV Analysis
-          </button>
+              <div className="nav-section">
+                MANAGEMENT
+              </div>
 
+              {/* MISSING PERSONS */}
+              <button
+                type="button"
+                className="nav-item"
+                onClick={
+                  handleOpenCases
+                }
+              >
+                <span>
+                  ◎
+                </span>
+                Missing Persons
+              </button>
 
-          {/* ALERTS */}
-
-          <button
-            type="button"
-            className="nav-item"
-            onClick={() => {
-
-              setError(
-                "Alerts module is coming next."
-              );
-
-            }}
-          >
-
-            <span>
-              ⚠
-            </span>
-
-            Alerts
-
-          </button>
-
-
-          <div className="nav-section">
-            MANAGEMENT
-          </div>
-
-
-          {/* MISSING PERSONS */}
-
-          <button
-            type="button"
-            className="nav-item"
-            onClick={
-              handleOpenCases
-            }
-          >
-
-            <span>
-              ◎
-            </span>
-
-            Missing Persons
-
-          </button>
-
-
-          {/* REPORTS */}
-
-          <button
-            type="button"
-            className={
-              "nav-item " +
-              (
-                currentPage === "reports"
-                ? "active"
-                : ""
-              )
-            }
-            onClick={() => {
-              setCurrentPage("reports");
-              setError("");
-            }}
-          >
-
-            <span>
-              ▤
-            </span>
-
-            Reports
-
-          </button>
+              {/* REPORTS */}
+              <button
+                type="button"
+                className={
+                  "nav-item " +
+                  (
+                    currentPage === "reports"
+                    ? "active"
+                    : ""
+                  )
+                }
+                onClick={() => {
+                  setCurrentPage("reports");
+                  setError("");
+                }}
+              >
+                <span>
+                  ▤
+                </span>
+                Reports
+              </button>
+            </>
+          )}
 
         </nav>
 
@@ -1039,9 +1027,9 @@ function App() {
 
           </div>
 
-          {/* RBAC Clearance Level Badge & Secret Key Login */}
-          <div style={{ display: "flex", alignItems: "center" }}>
-            {userRole === "investigator" ? (
+          {/* RBAC Clearance Level Badge & Secret Key Login (Only shown when active) */}
+          {userRole === "investigator" && (
+            <div style={{ display: "flex", alignItems: "center" }}>
               <button
                 type="button"
                 title="Click to lock session and revoke Investigator clearance"
@@ -1068,31 +1056,8 @@ function App() {
                 <span>🛡️ Clearance: Investigator (Active)</span>
                 <span style={{ fontSize: "10px", opacity: 0.85, textDecoration: "underline" }}>[Lock]</span>
               </button>
-            ) : (
-              <button
-                type="button"
-                title="Enter investigator secret key to unlock clearance"
-                onClick={() => setShowKeyModal(true)}
-                style={{
-                  background: "rgba(239, 68, 68, 0.16)",
-                  border: "1px solid rgba(239, 68, 68, 0.5)",
-                  color: "#fca5a5",
-                  borderRadius: "20px",
-                  padding: "6px 14px",
-                  fontSize: "12px",
-                  fontWeight: "700",
-                  cursor: "pointer",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  transition: "all 0.2s ease"
-                }}
-              >
-                <span>👤 Role: Public Viewer</span>
-                <span style={{ fontSize: "10px", opacity: 0.9, textDecoration: "underline" }}>[Enter Secret Key]</span>
-              </button>
-            )}
-          </div>
+            </div>
+          )}
 
           {clerkUser ? (
             <div className="profile-menu-container">
@@ -1126,6 +1091,19 @@ function App() {
                   >
                     ⚙️ Settings
                   </button>
+                  {userRole !== "investigator" && (
+                    <button
+                      type="button"
+                      className="profile-dropdown-item"
+                      style={{ color: "#d4f772" }}
+                      onClick={() => {
+                        setShowProfileDropdown(false);
+                        setShowKeyModal(true);
+                      }}
+                    >
+                      🛡️ Investigator Login
+                    </button>
+                  )}
                   <div className="profile-dropdown-divider" />
                   <button
                     type="button"
@@ -1234,16 +1212,18 @@ function App() {
               Overview / Home
             </button>
 
-            <button
-              type="button"
-              className={`nav-item ${currentPage === "dashboard" ? "active" : ""}`}
-              onClick={() => {
-                handleOpenDashboard();
-                setMobileMenuOpen(false);
-              }}
-            >
-              Dashboard
-            </button>
+            {userRole === "investigator" && (
+              <button
+                type="button"
+                className={`nav-item ${currentPage === "dashboard" ? "active" : ""}`}
+                onClick={() => {
+                  handleOpenDashboard();
+                  setMobileMenuOpen(false);
+                }}
+              >
+                Dashboard
+              </button>
+            )}
 
             <button
               type="button"
@@ -1253,7 +1233,7 @@ function App() {
                 setMobileMenuOpen(false);
               }}
             >
-              Cases
+              {userRole === "investigator" ? "Cases" : "My Reported Cases"}
             </button>
 
           </nav>
@@ -1299,16 +1279,18 @@ function App() {
           <span className="bottom-nav-label">Cases</span>
         </button>
 
-        <button
-          type="button"
-          className={`bottom-nav-item ${currentPage === "dashboard" ? "active" : ""}`}
-          onClick={() => {
-            handleOpenDashboard();
-            window.scrollTo({ top: 0, behavior: "smooth" });
-          }}
-        >
-          <span className="bottom-nav-label">Dashboard</span>
-        </button>
+        {userRole === "investigator" && (
+          <button
+            type="button"
+            className={`bottom-nav-item ${currentPage === "dashboard" ? "active" : ""}`}
+            onClick={() => {
+              handleOpenDashboard();
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+          >
+            <span className="bottom-nav-label">Dashboard</span>
+          </button>
+        )}
 
       </nav>
 
@@ -1408,17 +1390,15 @@ function App() {
           caseId={
             selectedCaseId
           }
-
+          userRole={userRole}
           onBack={
             handleOpenCases
           }
-
           onOpenCCTV={() =>
             handleOpenCCTV(
               selectedCaseId
             )
           }
-
         />
 
       </>
@@ -2645,8 +2625,10 @@ function App() {
         onLaunchApp={() => {
           if (!isSignedIn) {
             setCurrentPage("signin");
-          } else {
+          } else if (userRole === "investigator") {
             handleOpenDashboard();
+          } else {
+            handleOpenCases();
           }
         }}
         onOpenCases={() => {
@@ -2659,8 +2641,10 @@ function App() {
         onOpenDashboard={() => {
           if (!isSignedIn) {
             setCurrentPage("signin");
-          } else {
+          } else if (userRole === "investigator") {
             handleOpenDashboard();
+          } else {
+            handleOpenCases();
           }
         }}
         onSignIn={() => setCurrentPage("signin")}
@@ -2715,13 +2699,17 @@ function App() {
 
             renderCaseDetailsPage()
 
-          ) : currentPage === "reports" ? (
+          ) : currentPage === "reports" && userRole === "investigator" ? (
 
             renderReportsPage()
 
-          ) : (
+          ) : userRole === "investigator" ? (
 
             renderDashboardPage()
+
+          ) : (
+
+            renderCasesPage()
 
           )}
 
